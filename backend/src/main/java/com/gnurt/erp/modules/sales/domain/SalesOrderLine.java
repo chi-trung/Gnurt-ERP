@@ -148,6 +148,19 @@ public class SalesOrderLine {
         this.reservedQty = BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP);
     }
 
+    /** Delivery confirmation: moves reserved quantity into delivered quantity. */
+    public void registerDelivery(BigDecimal qty) {
+        this.deliveredQty = deliveredQty.add(qty).setScale(4, RoundingMode.HALF_UP);
+        BigDecimal remainingReserved = reservedQty.subtract(qty);
+        this.reservedQty = remainingReserved.signum() < 0
+                ? BigDecimal.ZERO.setScale(4, RoundingMode.HALF_UP)
+                : remainingReserved.setScale(4, RoundingMode.HALF_UP);
+    }
+
+    public BigDecimal remainingToDeliver() {
+        return orderedQty.subtract(deliveredQty).setScale(4, RoundingMode.HALF_UP);
+    }
+
     private static BigDecimal money(BigDecimal value) {
         return (value == null ? BigDecimal.ZERO : value).setScale(4, RoundingMode.HALF_UP);
     }
