@@ -11,6 +11,7 @@ import com.gnurt.erp.modules.identity.domain.Branch;
 import com.gnurt.erp.modules.identity.domain.Department;
 import com.gnurt.erp.modules.identity.infrastructure.BranchRepository;
 import com.gnurt.erp.modules.identity.infrastructure.DepartmentRepository;
+import com.gnurt.erp.modules.identity.infrastructure.UserRepository;
 import com.gnurt.erp.shared.audit.AuditLogEvent;
 import com.gnurt.erp.shared.exception.AppException;
 import com.gnurt.erp.shared.exception.ErrorCode;
@@ -33,14 +34,29 @@ public class OrgService implements IdentityFacade {
 
     private final BranchRepository branchRepository;
     private final DepartmentRepository departmentRepository;
+    private final UserRepository userRepository;
     private final ApplicationEventPublisher events;
 
     public OrgService(BranchRepository branchRepository,
                       DepartmentRepository departmentRepository,
+                      UserRepository userRepository,
                       ApplicationEventPublisher events) {
         this.branchRepository = branchRepository;
         this.departmentRepository = departmentRepository;
+        this.userRepository = userRepository;
         this.events = events;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<BranchResponse> findBranch(UUID id) {
+        return branchRepository.findById(id).map(this::toBranchResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<String> findUserFullName(UUID userId) {
+        return userRepository.findById(userId).map(com.gnurt.erp.modules.identity.domain.User::getFullName);
     }
 
     @Override

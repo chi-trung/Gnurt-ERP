@@ -30,4 +30,9 @@ public interface MasterDataFacade {
 
     /** Resolves account codes (e.g. "1200") to ids; missing codes are reported as an error. */
     Map<String, UUID> findAccountIdsByCodes(Collection<String> accountCodes);
+
+    Optional<com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.SupplierInfo> findSupplier(UUID supplierId);
+
+    Map<UUID, com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.SupplierInfo> findSuppliers(
+            Collection<UUID> supplierIds);
 }
