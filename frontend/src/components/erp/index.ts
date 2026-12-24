@@ -11,3 +11,4 @@ export {
   type DataTableError,
   type DataTablePagination,
 } from './DataTable'
+export { DocumentStepper } from './DocumentStepper'
