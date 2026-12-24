@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { MainErpLayout } from '@/layouts/MainErpLayout'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
+import { PrimitivesPreviewPage } from '@/pages/PrimitivesPreviewPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,16 +21,7 @@ export function App() {
         <Routes>
           <Route element={<MainErpLayout />}>
             <Route index element={<Navigate to="/dashboard" replace />} />
-            <Route
-              path="/dashboard"
-              element={
-                <PlaceholderPage
-                  title="Executive Dashboard"
-                  description="Real-time Revenue, COGS, Gross Profit, AR/AP aging, and low-stock KPIs."
-                  issueRef="Issue #14"
-                />
-              }
-            />
+            <Route path="/dashboard" element={<PrimitivesPreviewPage />} />
             <Route
               path="/approvals"
               element={
