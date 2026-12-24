@@ -1,6 +1,6 @@
 # gnurt-erp
 
-> Full-featured **Modular Monolith ERP** for a multi-warehouse commercial & distribution enterprise — built with **Java 21 + Spring Boot 3**, **React + TypeScript + Ant Design v5**, **PostgreSQL**, and **Docker**.
+> Full-featured **Modular Monolith ERP** for a multi-warehouse commercial & distribution enterprise — built with **Java 21 + Spring Boot 3**, **React + TypeScript + shadcn/ui + Tailwind CSS**, **PostgreSQL**, and **Docker**.
 
 ## Why This Project Exists
 `gnurt-erp` models real enterprise operations end-to-end instead of isolated CRUD screens. Every business action across Purchasing, Sales, Inventory, and Accounting is connected through strict state machines, ACID transactions, optimistic locking, and automated double-entry journal postings.
@@ -10,7 +10,7 @@
 | Layer | Technology |
 | --- | --- |
 | **Backend** | Java 21 LTS, Spring Boot 3.x, Spring Security (JWT + RBAC), Spring Data JPA, Flyway, MapStruct, SpringDoc OpenAPI, Apache POI, OpenHTMLtoPDF |
-| **Frontend** | React 18/19, Vite, TypeScript, Ant Design v5, TanStack Query, Axios, Zustand, Recharts, Day.js |
+| **Frontend** | React 18/19, Vite, TypeScript, shadcn/ui, Tailwind CSS, TanStack Table v8, TanStack Query, React Hook Form, Zod, Axios, Zustand, lucide-react, Recharts, Day.js |
 | **Database & Infra** | PostgreSQL 16, Redis 7, MinIO (S3-compatible object storage), Docker Compose |
 | **Testing** | JUnit 5, Mockito, Testcontainers (PostgreSQL), Vitest |
 

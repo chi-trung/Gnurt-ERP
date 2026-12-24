@@ -8,7 +8,7 @@ Build **strictly one vertical slice (backend + DB migration + tests + frontend U
 **Scope:**
 - `infra/docker-compose.yml` (`postgres:16`, `redis:7`, `minio/minio`).
 - `backend/`: Spring Boot 3.x (Java 21, Maven Wrapper) with Flyway, Security, JPA, MapStruct, SpringDoc OpenAPI, Testcontainers dependencies configured.
-- `frontend/`: React + Vite + TypeScript (`strict: true`) + Ant Design v5 + TanStack Query + Axios + Zustand + Day.js + Recharts.
+- `frontend/`: React + Vite + TypeScript (`strict: true`) + `shadcn/ui` + Tailwind CSS + TanStack Table v8 + TanStack Query + React Hook Form + Zod + Axios + Zustand + `lucide-react` + Day.js + Recharts.
 - Shared backend utilities: `ApiResponse`, `PageResponse`, `GlobalExceptionHandler`, `AppException`, `ErrorCode`, `DocumentSequenceService`.
 - Shared frontend shell: `MainErpLayout`, `StatusTag`, `PermissionGate`, `CurrencyText`, `http.ts` interceptor.
 

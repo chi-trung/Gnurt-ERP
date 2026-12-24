@@ -1,7 +1,7 @@
 # 05 — Frontend Specification (`gnurt-erp`)
 
-Stack: **React + Vite + TypeScript (`strict: true`) + TanStack Query + Axios + Zustand**  
-UI Library: Ready for **`shadcn/ui` + Tailwind CSS + TanStack Table v8 + React Hook Form + Zod** *(recommended for crisp anti-AI-slop control)* — or Ant Design v5 with strictly overridden flat tokens. **Do NOT mix both libraries.**
+Stack (Locked): **React + Vite + TypeScript (`strict: true`) + `shadcn/ui` + Tailwind CSS + TanStack Table v8 + TanStack Query v5 + React Hook Form + Zod + Axios + Zustand + `lucide-react` + Recharts + Day.js**.  
+*(Do NOT mix Ant Design or another component library into this codebase.)*
 
 ---
 

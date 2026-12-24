@@ -124,7 +124,7 @@ sales/
 
 ```text
 frontend/src/
-├── app/                   # Router, AntD ConfigProvider theme, QueryClient, AuthProvider
+├── app/                   # Router, Theme/CSS tokens, QueryClient, AuthProvider
 ├── api/                   # Axios instance (JWT + refresh interceptor), generated/typed API clients
 ├── components/            # Reusable ERP building blocks (DataTable, StatusTag, PermissionGate, DocumentHeaderBar, MoneyInput)
 ├── layouts/               # MainErpLayout (collapsible sidebar, branch selector, breadcrumb, user menu)
