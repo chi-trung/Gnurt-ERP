@@ -1,0 +1,147 @@
+# 04 — API Conventions & Endpoint Catalog (`gnurt-erp`)
+
+Base URL: **`/api/v1`**  
+OpenAPI / Swagger UI: **`/swagger-ui.html`**  
+Content Type: `application/json` (except Excel/PDF downloads and multipart file uploads).
+
+---
+
+## 1. Standard Response Envelope
+
+### Success Response
+```json
+{
+  "success": true,
+  "data": { },
+  "message": "OK",
+  "timestamp": "2026-12-24T14:20:00Z",
+  "traceId": "8f3a1c2d"
+}
+```
+
+### Paginated List Response
+Query params: `?page=0&size=20&sort=createdAt,desc&search=...&status=...&fromDate=2026-01-01&toDate=2026-12-31`
+```json
+{
+  "success": true,
+  "data": {
+    "items": [ ],
+    "page": 0,
+    "size": 20,
+    "totalElements": 148,
+    "totalPages": 8
+  },
+  "timestamp": "2026-12-24T14:20:00Z",
+  "traceId": "8f3a1c2d"
+}
+```
+
+### Error Response
+```json
+{
+  "success": false,
+  "error": {
+    "code": "INSUFFICIENT_STOCK",
+    "message": "Available stock for SKU-LAP-001 in WH-HCM is 3, requested 5.",
+    "details": [
+      { "field": "lines[0].qty", "message": "Exceeds available stock (3)" }
+    ]
+  },
+  "timestamp": "2026-12-24T14:20:00Z",
+  "traceId": "8f3a1c2d"
+}
+```
+
+### Standard Error Codes
+| HTTP | Code | Meaning |
+| --- | --- | --- |
+| `400` | `VALIDATION_ERROR` | Invalid request body / Jakarta validation failure |
+| `400` | `INVALID_STATE_TRANSITION` | Document action not allowed in current status |
+| `400` | `UNBALANCED_JOURNAL_ENTRY` | `SUM(debit) != SUM(credit)` |
+| `400` | `FISCAL_PERIOD_CLOSED` | Posting date falls inside a closed period |
+| `401` | `UNAUTHORIZED` | Missing/expired/invalid JWT |
+| `403` | `FORBIDDEN` | User lacks required RBAC permission |
+| `404` | `RESOURCE_NOT_FOUND` | Entity not found |
+| `409` | `DUPLICATE_RESOURCE` | Unique code/SKU/email already exists |
+| `409` | `OPTIMISTIC_LOCK_CONFLICT` | Record was modified by another user (`@Version` mismatch) |
+| `422` | `INSUFFICIENT_STOCK` | Available stock insufficient for reservation/delivery |
+| `422` | `CREDIT_LIMIT_EXCEEDED` | Customer AR balance + SO total exceeds credit limit |
+| `422` | `OVER_RECEIVING_NOT_ALLOWED` | GRN quantity exceeds remaining PO quantity |
+| `500` | `INTERNAL_ERROR` | Unexpected server error (never expose stack trace) |
+
+---
+
+## 2. Authentication & Security Flow
+- **Access Token:** Short-lived JWT (`15–30 minutes`), sent in `Authorization: Bearer <token>`. Contains `sub` (userId), `email`, `branchId`, `roles`, and `permissions` (or loaded via cache).
+- **Refresh Token:** Long-lived opaque random token (`7–14 days`), stored hashed (`SHA-256`) in `refresh_tokens`, rotated on every refresh. Prefer `HttpOnly; SameSite=Lax` cookie or secure body exchange.
+- **Logout:** Revokes current refresh token row in DB.
+- **Idempotency:** Posting/payment endpoints (`POST .../confirm`, `POST .../post`, `POST /accounting/payments`) accept `Idempotency-Key: <uuid>` header.
+
+---
+
+## 3. REST Endpoint Catalog
+
+### Auth & Identity (`/api/v1/auth`, `/api/v1/identity`)
+- `POST   /auth/login` — Email/password login → access + refresh token + user profile/permissions
+- `POST   /auth/refresh` — Rotate refresh token → new access token
+- `POST   /auth/logout` — Revoke refresh token
+- `GET    /auth/me` — Current user, roles, permissions, branch
+- `GET|POST|PUT  /identity/users`, `PATCH /identity/users/{id}/status`
+- `GET|POST|PUT  /identity/roles`, `PUT /identity/roles/{id}/permissions`
+- `GET           /identity/permissions`
+- `GET           /identity/audit-logs` (filter by `entityType`, `entityId`, `actorId`, `fromDate`, `toDate`)
+
+### Master Data (`/api/v1/masterdata`)
+- `GET|PUT       /masterdata/company-settings`
+- `GET|POST|PUT  /masterdata/branches`
+- `GET|POST|PUT  /masterdata/departments`
+- `GET|POST|PUT  /masterdata/warehouses`
+- `GET|POST|PUT  /masterdata/categories`
+- `GET|POST|PUT  /masterdata/uoms`
+- `GET|POST|PUT  /masterdata/taxes`
+- `GET|POST|PUT  /masterdata/products`, `POST /masterdata/products/import-excel`, `GET /masterdata/products/export-excel`
+- `GET|POST|PUT  /masterdata/customers`, `GET /masterdata/customers/{id}/ar-summary`
+- `GET|POST|PUT  /masterdata/suppliers`, `GET /masterdata/suppliers/{id}/ap-summary`
+- `GET|POST|PUT  /masterdata/accounts` (Chart of Accounts)
+
+### Purchasing / P2P (`/api/v1/purchasing`)
+- `GET|POST|PUT  /purchasing/requisitions`, `POST .../submit`, `POST .../approve`, `POST .../reject`, `POST .../convert-to-po`
+- `GET|POST|PUT  /purchasing/orders`, `POST .../submit`, `POST .../approve`, `POST .../reject`, `POST .../cancel`, `GET .../{id}/pdf`
+- `GET|POST|PUT  /purchasing/bills`, `POST .../post`, `POST .../cancel`
+
+### Inventory (`/api/v1/inventory`)
+- `GET           /inventory/balances` (filter by `warehouseId`, `productId`, `lowStockOnly`)
+- `GET           /inventory/ledger` (filter by `warehouseId`, `productId`, `movementType`, `fromDate`, `toDate`)
+- `GET|POST|PUT  /inventory/grns`, `POST .../{id}/confirm`, `POST .../{id}/cancel`, `GET .../{id}/pdf`
+- `GET|POST|PUT  /inventory/dos`, `POST .../{id}/confirm`, `POST .../{id}/cancel`, `GET .../{id}/pdf`
+- `GET|POST|PUT  /inventory/transfers`, `POST .../{id}/complete`, `POST .../{id}/cancel`
+- `GET|POST|PUT  /inventory/adjustments`, `POST .../{id}/submit`, `POST .../{id}/approve`, `POST .../{id}/reject`
+
+### Sales / O2C (`/api/v1/sales`)
+- `GET|POST|PUT  /sales/quotations`, `POST .../send`, `POST .../accept`, `POST .../convert-to-so`
+- `GET|POST|PUT  /sales/orders`, `POST .../submit`, `POST .../approve`, `POST .../reject`, `POST .../cancel`, `GET .../{id}/pdf`
+- `GET|POST|PUT  /sales/invoices`, `POST .../post`, `POST .../cancel`, `GET .../{id}/pdf`
+- `GET|POST|PUT  /sales/returns`, `POST .../submit`, `POST .../approve`, `POST .../receive`, `POST .../cancel`
+
+### Accounting (`/api/v1/accounting`)
+- `GET|POST      /accounting/fiscal-periods`, `POST .../{id}/close`, `POST .../{id}/reopen`
+- `GET|POST|PUT  /accounting/journal-entries`, `POST .../{id}/post`, `POST .../{id}/reverse`
+- `GET|POST|PUT  /accounting/payments`, `POST .../{id}/post`, `POST .../{id}/cancel` (handles both AR `RECEIPT` and AP `PAYMENT`)
+- `GET           /accounting/reports/general-ledger`
+- `GET           /accounting/reports/trial-balance`
+- `GET           /accounting/reports/profit-and-loss`
+- `GET           /accounting/reports/ar-aging`
+- `GET           /accounting/reports/ap-aging`
+
+### HRM (`/api/v1/hrm`) — Phase 5
+- `GET|POST|PUT  /hrm/employees`
+- `GET|POST      /hrm/attendance`
+- `GET|POST      /hrm/leave-requests`, `POST .../{id}/approve`, `POST .../{id}/reject`
+- `GET|POST      /hrm/payroll-runs`, `POST .../{id}/approve`, `POST .../{id}/post`, `POST .../{id}/pay`
+
+### Reporting & Files (`/api/v1/reporting`, `/api/v1/files`)
+- `GET           /reporting/dashboard/summary` (KPI cards + revenue/expense trend + low stock alerts + pending approvals)
+- `GET           /reporting/exports/sales-summary` (Excel)
+- `GET           /reporting/exports/inventory-valuation` (Excel)
+- `POST          /files/upload` (MinIO presigned/proxied upload)
+- `GET           /files/{id}/download`

@@ -1,0 +1,39 @@
+name: Bug Report
+description: Report a bug in business logic, API, database, or UI layout.
+title: "fix(scope): "
+labels: ["type:bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - backend
+        - frontend
+        - db
+        - infra
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Login as ...
+        2. Go to ...
+        3. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior / Screenshot / Log
+      description: Attach error code, traceId, or screenshot (include viewport width if UI layout issue).
+    validations:
+      required: true

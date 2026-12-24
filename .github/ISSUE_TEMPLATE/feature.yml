@@ -1,0 +1,57 @@
+name: Feature / Task
+description: Propose or track a new feature, endpoint, migration, or UI screen for gnurt-erp.
+title: "feat(scope): "
+labels: ["type:feat"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - backend
+        - frontend
+        - db (Flyway)
+        - infra
+        - docs
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options:
+        - identity
+        - masterdata
+        - inventory
+        - purchasing
+        - sales
+        - accounting
+        - hrm
+        - reporting
+        - shared / layout
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Goal & Business Flow
+      description: Briefly explain what this task delivers and reference the relevant doc section (e.g. docs/02-business-flows.md#25).
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      value: |
+        - [ ] Happy path implemented
+        - [ ] RBAC permission enforced (backend + UI)
+        - [ ] State transition & confirmation dialog handled (if applicable)
+        - [ ] Automated tests added
+    validations:
+      required: true
+  - type: textarea
+    id: edge_cases
+    attributes:
+      label: Invariants / Edge Cases
+      description: Concurrency, negative stock, rounding, empty state, bulk selection limits, layout width, etc.
