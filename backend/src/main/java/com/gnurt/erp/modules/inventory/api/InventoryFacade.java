@@ -2,6 +2,8 @@ package com.gnurt.erp.modules.inventory.api;
 
 import com.gnurt.erp.modules.inventory.api.dto.InventoryFacadeDtos.InventoryMovementCommand;
 import com.gnurt.erp.modules.inventory.api.dto.InventoryFacadeDtos.StockMovementResult;
+import com.gnurt.erp.modules.inventory.api.dto.InventoryFacadeDtos.TransferStockCommand;
+import com.gnurt.erp.modules.inventory.api.dto.InventoryFacadeDtos.TransferStockResult;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -29,4 +31,11 @@ public interface InventoryFacade {
 
     /** Releases a reservation (cancelled sales order). */
     void releaseReservation(UUID warehouseId, UUID productId, BigDecimal qty);
+
+    /**
+     * Inter-warehouse transfer: TRANSFER_OUT from the source at its MAC and TRANSFER_IN into the
+     * destination at the same unit cost (destination MAC recalculated). Locks both balance rows
+     * in (warehouse_id, product_id) order.
+     */
+    TransferStockResult transfer(TransferStockCommand command);
 }
