@@ -13,8 +13,10 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function RequisitionsPage() {
+  const tr = useTr()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
   const [search, setSearch] = useState('')
@@ -123,17 +125,20 @@ export function RequisitionsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Purchase Requisitions
+            {tr('Yêu cầu mua hàng', 'Purchase Requisitions')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Internal requests to buy inventory prior to issuing Purchase Orders.
+            {tr(
+              'Đề xuất nhập hàng nội bộ trước khi lập đơn đặt mua gửi nhà cung cấp.',
+              'Internal requests to buy inventory prior to issuing Purchase Orders.',
+            )}
           </p>
         </div>
 
         <PermissionGate permission="purchasing:pr:write">
           <Button variant="primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            New Requisition
+            {tr('Tạo yêu cầu mua', 'New Requisition')}
           </Button>
         </PermissionGate>
       </div>
@@ -202,7 +207,7 @@ export function RequisitionsPage() {
             ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() }
             : null
         }
-        emptyTitle="No purchase requisitions found. Connect Purchasing API (#8)."
+        emptyTitle={tr('Chưa có yêu cầu mua hàng nào.', 'No purchase requisitions found.')}
         enableRowSelection
         rowSelection={rowSelection}
         onRowSelectionChange={setRowSelection}

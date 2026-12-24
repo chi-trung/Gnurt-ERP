@@ -13,8 +13,10 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function SalesOrdersPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -120,15 +122,20 @@ export function SalesOrdersPage() {
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-ink">Sales Orders</h1>
+          <h1 className="text-[20px] font-semibold tracking-tight text-ink">
+            {tr('Đơn đặt bán hàng', 'Sales Orders')}
+          </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Approval checks customer credit limits and reserves available stock atomically.
+            {tr(
+              'Khi duyệt sẽ kiểm tra hạn mức công nợ khách hàng và tự giữ chỗ tồn kho.',
+              'Approval checks customer credit limits and reserves available stock atomically.',
+            )}
           </p>
         </div>
         <PermissionGate permission="sales:order:write">
           <Button variant="primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            New SO
+            {tr('Tạo đơn bán mới', 'New SO')}
           </Button>
         </PermissionGate>
       </div>
@@ -188,7 +195,7 @@ export function SalesOrdersPage() {
         columns={columns}
         loading={query.isLoading}
         error={parsedError ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() } : null}
-        emptyTitle="No sales orders found. Connect Sales API (#11)."
+        emptyTitle={tr('Chưa có đơn đặt bán hàng nào.', 'No sales orders found.')}
         enableRowSelection
         rowSelection={rowSelection}
         onRowSelectionChange={setRowSelection}

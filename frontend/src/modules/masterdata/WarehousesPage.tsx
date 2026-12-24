@@ -6,8 +6,10 @@ import { extractApiErrorMessage } from '@/api/http'
 import { masterdataApi, type WarehouseDto } from '@/api/masterdataApi'
 import { DataTable, PermissionGate, StatusIndicator } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function WarehousesPage() {
+  const tr = useTr()
   const query = useQuery({
     queryKey: ['masterdata', 'warehouses'],
     queryFn: masterdataApi.listWarehouses,
@@ -71,17 +73,17 @@ export function WarehousesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="min-w-0">
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Warehouses
+            {tr('Danh sách kho hàng', 'Warehouses')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Multi-branch storage locations (`WH-HCM-01`, `WH-HCM-02`, `WH-HN-01`).
+            {tr('Hệ thống kho thuộc các chi nhánh TP.HCM và Hà Nội.', 'Multi-branch storage locations across HCMC and Hanoi.')}
           </p>
         </div>
 
         <PermissionGate permission="masterdata:warehouse:manage">
           <Button variant="primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            New Warehouse
+            {tr('Thêm kho hàng', 'New Warehouse')}
           </Button>
         </PermissionGate>
       </div>
@@ -100,7 +102,7 @@ export function WarehousesPage() {
               }
             : null
         }
-        emptyTitle="No warehouses loaded. Connect Master Data API (#5)."
+        emptyTitle={tr('Chưa có kho hàng nào.', 'No warehouses loaded.')}
       />
     </div>
   )

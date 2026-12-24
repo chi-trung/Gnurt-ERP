@@ -7,12 +7,14 @@ import { extractApiErrorMessage } from '@/api/http'
 import { identityApi, type AuditLogDto } from '@/api/identityApi'
 import { DataTable } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 /**
  * Immutable Audit Logs viewer — intentionally NO delete/edit checkboxes.
  * Ref: docs/05-frontend-spec.md#4
  */
 export function AuditLogsPage() {
+  const tr = useTr()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
   const [entityType, setEntityType] = useState('')
@@ -122,16 +124,16 @@ export function AuditLogsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="min-w-0">
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Audit Logs
+            {tr('Nhật ký hệ thống', 'Audit Logs')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Tamper-proof trail of system mutations, approvals, and state transitions.
+            {tr('Lịch sử thao tác, phê duyệt và thay đổi dữ liệu bất biến.', 'Tamper-proof trail of system mutations, approvals, and state transitions.')}
           </p>
         </div>
 
         <Button variant="secondary" disabled={(query.data?.items.length ?? 0) === 0}>
           <Download className="h-3.5 w-3.5" strokeWidth={1.7} />
-          Export Excel
+          {tr('Xuất Excel', 'Export Excel')}
         </Button>
       </div>
 
@@ -208,7 +210,7 @@ export function AuditLogsPage() {
               }
             : null
         }
-        emptyTitle="No audit events found. Connect Audit Log API (#21) to view history."
+        emptyTitle={tr('Chưa có nhật ký nào.', 'No audit events found.')}
         pagination={{
           page,
           size,

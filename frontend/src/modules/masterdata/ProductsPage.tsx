@@ -13,9 +13,11 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 import { useAuthStore } from '@/stores/authStore'
 
 export function ProductsPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const canReadCost = hasPermission('inventory:cost:read')
@@ -171,26 +173,29 @@ export function ProductsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="min-w-0">
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Products & SKUs
+            {tr('Danh sách sản phẩm', 'Products & SKUs')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            IT & office equipment catalog. Cost price is automatically hidden for SALES role.
+            {tr(
+              'Danh mục thiết bị công nghệ & văn phòng. Giá vốn tự ẩn với nhân viên kinh doanh.',
+              'IT & office equipment catalog. Cost price is hidden for SALES role.',
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" disabled={items.length === 0}>
             <Download className="h-3.5 w-3.5" strokeWidth={1.7} />
-            Export Excel
+            {tr('Xuất Excel', 'Export Excel')}
           </Button>
           <PermissionGate permission="masterdata:product:write">
             <Button variant="secondary">
               <Upload className="h-3.5 w-3.5" strokeWidth={1.7} />
-              Import Excel
+              {tr('Nhập Excel', 'Import Excel')}
             </Button>
             <Button variant="primary">
               <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-              New Product
+              {tr('Thêm sản phẩm', 'New Product')}
             </Button>
           </PermissionGate>
         </div>
@@ -284,7 +289,7 @@ export function ProductsPage() {
               }
             : null
         }
-        emptyTitle="No products found. Connect Master Data API (#22) to load catalog."
+        emptyTitle={tr('Chưa có sản phẩm nào.', 'No products found.')}
         enableRowSelection
         rowSelection={rowSelection}
         onRowSelectionChange={setRowSelection}

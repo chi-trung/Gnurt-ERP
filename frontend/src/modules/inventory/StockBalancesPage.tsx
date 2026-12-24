@@ -6,10 +6,12 @@ import { extractApiErrorMessage } from '@/api/http'
 import { inventoryApi, type StockBalanceDto } from '@/api/inventoryApi'
 import { CurrencyText, DataTable } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 import { useAuthStore } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
 
 export function StockBalancesPage() {
+  const tr = useTr()
   const canReadCost = useAuthStore((s) => s.hasPermission('inventory:cost:read'))
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -123,10 +125,13 @@ export function StockBalancesPage() {
     <div className="min-w-0 space-y-4">
       <div className="border-b border-border pb-3">
         <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-          Stock Balances
+          {tr('Tồn kho hiện tại', 'Stock Balances')}
         </h1>
         <p className="mt-0.5 text-[13px] text-ink-secondary">
-          Real-time inventory per warehouse. Available = On Hand − Reserved.
+          {tr(
+            'Theo dõi tồn kho theo từng kho hàng. Tồn khả dụng = Tồn thực tế − Đang giữ chỗ.',
+            'Real-time inventory per warehouse. Available = On Hand − Reserved.',
+          )}
         </p>
       </div>
 
@@ -167,7 +172,7 @@ export function StockBalancesPage() {
             ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() }
             : null
         }
-        emptyTitle="No stock balances loaded. Connect Inventory API (#7)."
+        emptyTitle={tr('Chưa có dữ liệu tồn kho.', 'No stock balances loaded.')}
         pagination={{
           page,
           size,

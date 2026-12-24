@@ -6,8 +6,10 @@ import { extractApiErrorMessage } from '@/api/http'
 import { accountingApi, type FiscalPeriodDto } from '@/api/accountingApi'
 import { ConfirmActionDialog, DataTable, PermissionGate, StatusIndicator } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function FiscalPeriodsPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [target, setTarget] = useState<FiscalPeriodDto | null>(null)
 
@@ -56,9 +58,14 @@ export function FiscalPeriodsPage() {
   return (
     <div className="min-w-0 space-y-4">
       <div className="border-b border-border pb-3">
-        <h1 className="text-[20px] font-semibold tracking-tight text-ink">Fiscal Periods</h1>
+        <h1 className="text-[20px] font-semibold tracking-tight text-ink">
+          {tr('Kỳ kế toán', 'Fiscal Periods')}
+        </h1>
         <p className="mt-0.5 text-[13px] text-ink-secondary">
-          Closing a fiscal period blocks all postings dated inside that month across every ERP module.
+          {tr(
+            'Khi đóng kỳ kế toán, mọi phát sinh nhập xuất, hóa đơn và bút toán trong tháng đó sẽ bị khóa.',
+            'Closing a fiscal period blocks all postings dated inside that month across every ERP module.',
+          )}
         </p>
       </div>
 
@@ -67,7 +74,7 @@ export function FiscalPeriodsPage() {
         columns={columns}
         loading={query.isLoading}
         error={parsedError ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() } : null}
-        emptyTitle="No fiscal periods loaded. Connect Accounting API (#10)."
+        emptyTitle={tr('Chưa có kỳ kế toán nào.', 'No fiscal periods loaded.')}
       />
 
       <ConfirmActionDialog

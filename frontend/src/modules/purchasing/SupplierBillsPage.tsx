@@ -12,8 +12,10 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function SupplierBillsPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -119,17 +121,20 @@ export function SupplierBillsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Supplier Bills (AP)
+            {tr('Hóa đơn nhà cung cấp', 'Supplier Bills')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Posting a bill clears GRNI (`2020`), records Input VAT (`1310`), and books Accounts Payable (`2010`).
+            {tr(
+              'Khi ghi sổ sẽ ghi nhận thuế giá trị gia tăng đầu vào và công nợ phải trả nhà cung cấp.',
+              'Posting clears GRNI, records Input VAT, and books Accounts Payable.',
+            )}
           </p>
         </div>
 
         <PermissionGate permission="purchasing:bill:write">
           <Button variant="primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            New Bill
+            {tr('Tạo hóa đơn mới', 'New Bill')}
           </Button>
         </PermissionGate>
       </div>
@@ -162,7 +167,7 @@ export function SupplierBillsPage() {
             ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() }
             : null
         }
-        emptyTitle="No supplier bills found. Connect Purchasing API (#25)."
+        emptyTitle={tr('Chưa có hóa đơn nhà cung cấp nào.', 'No supplier bills found.')}
         pagination={{
           page,
           size,

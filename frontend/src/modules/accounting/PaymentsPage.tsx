@@ -6,9 +6,11 @@ import { extractApiErrorMessage } from '@/api/http'
 import { accountingApi, type PaymentDto } from '@/api/accountingApi'
 import { ConfirmActionDialog, CurrencyText, DataTable, PermissionGate, StatusIndicator } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 import { cn } from '@/lib/utils'
 
 export function PaymentsPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [tab, setTab] = useState<'RECEIPT' | 'PAYMENT'>('RECEIPT')
   const [page, setPage] = useState(0)
@@ -59,15 +61,17 @@ export function PaymentsPage() {
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-ink">Payments & Receipts</h1>
+          <h1 className="text-[20px] font-semibold tracking-tight text-ink">
+            {tr('Phiếu thu / chi công nợ', 'Payments & Receipts')}
+          </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Unified AR customer receipts and AP supplier payments with invoice/bill allocations.
+            {tr('Quản lý thu tiền khách hàng và thanh toán nhà cung cấp kèm phân bổ hóa đơn.', 'Unified customer receipts and supplier payments with invoice allocations.')}
           </p>
         </div>
         <PermissionGate permission="accounting:payment:write">
           <Button variant="primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            {tab === 'RECEIPT' ? 'New Receipt' : 'New Payment'}
+            {tab === 'RECEIPT' ? tr('Lập phiếu thu', 'New Receipt') : tr('Lập phiếu chi', 'New Payment')}
           </Button>
         </PermissionGate>
       </div>
@@ -83,7 +87,7 @@ export function PaymentsPage() {
               tab === t ? 'border-brand text-brand' : 'border-transparent text-ink-secondary hover:text-ink',
             )}
           >
-            {t === 'RECEIPT' ? 'Customer Receipts (AR)' : 'Supplier Payments (AP)'}
+            {t === 'RECEIPT' ? tr('Phiếu thu khách hàng', 'Customer Receipts') : tr('Phiếu chi nhà cung cấp', 'Supplier Payments')}
           </button>
         ))}
       </div>
@@ -93,7 +97,7 @@ export function PaymentsPage() {
         columns={columns}
         loading={query.isLoading}
         error={parsedError ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() } : null}
-        emptyTitle="No payments recorded. Connect Accounting Payments API (#27)."
+        emptyTitle={tr('Chưa có phiếu thu / chi nào.', 'No payments recorded.')}
         pagination={{ page, size, totalElements: query.data?.totalElements ?? 0, totalPages: query.data?.totalPages ?? 1, onPageChange: setPage, onPageSizeChange: (s) => { setSize(s); setPage(0) } }}
       />
 

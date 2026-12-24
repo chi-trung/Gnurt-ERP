@@ -7,6 +7,7 @@ import { extractApiErrorMessage } from '@/api/http'
 import { inventoryApi, type StockLedgerDto } from '@/api/inventoryApi'
 import { CurrencyText, DataTable } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 import { useAuthStore } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
 
@@ -14,6 +15,7 @@ import { cn } from '@/lib/utils'
  * Append-only immutable Stock Ledger — intentionally NO edit/delete checkboxes.
  */
 export function StockLedgerPage() {
+  const tr = useTr()
   const canReadCost = useAuthStore((s) => s.hasPermission('inventory:cost:read'))
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -128,16 +130,19 @@ export function StockLedgerPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Stock Ledger
+            {tr('Thẻ kho', 'Stock Ledger')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Append-only movement history. Immutable once posted — export only.
+            {tr(
+              'Lịch sử nhập xuất bất biến, chỉ cho phép xuất báo cáo Excel.',
+              'Append-only movement history. Immutable once posted — export only.',
+            )}
           </p>
         </div>
 
         <Button variant="secondary" disabled={(query.data?.items.length ?? 0) === 0}>
           <Download className="h-3.5 w-3.5" strokeWidth={1.7} />
-          Export Excel
+          {tr('Xuất Excel', 'Export Excel')}
         </Button>
       </div>
 
@@ -183,7 +188,7 @@ export function StockLedgerPage() {
             ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() }
             : null
         }
-        emptyTitle="No ledger movements yet. Connect Inventory API (#7)."
+        emptyTitle={tr('Chưa có phát sinh thẻ kho nào.', 'No ledger movements yet.')}
         pagination={{
           page,
           size,

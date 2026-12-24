@@ -11,8 +11,10 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function GrnsPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -111,17 +113,20 @@ export function GrnsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Goods Receipt Notes (GRN)
+            {tr('Phiếu nhập kho', 'Goods Receipt Notes')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Receive physical goods against approved POs and recalculate Moving Average Cost.
+            {tr(
+              'Nhận hàng thực tế theo đơn đặt mua và tự động cập nhật giá vốn bình quân.',
+              'Receive physical goods against approved POs and recalculate Moving Average Cost.',
+            )}
           </p>
         </div>
 
         <PermissionGate permission="inventory:grn:write">
           <Button variant="primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            New GRN
+            {tr('Tạo phiếu nhập kho', 'New GRN')}
           </Button>
         </PermissionGate>
       </div>
@@ -135,7 +140,7 @@ export function GrnsPage() {
             ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() }
             : null
         }
-        emptyTitle="No GRNs found. Connect Purchasing/Inventory API (#25)."
+        emptyTitle={tr('Chưa có phiếu nhập kho nào.', 'No goods receipts found.')}
         pagination={{
           page,
           size,

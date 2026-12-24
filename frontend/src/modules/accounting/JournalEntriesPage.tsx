@@ -12,11 +12,13 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 /**
  * Immutable posted Journal Entries — NO delete checkboxes.
  */
 export function JournalEntriesPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -72,17 +74,22 @@ export function JournalEntriesPage() {
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-ink">Journal Entries</h1>
+          <h1 className="text-[20px] font-semibold tracking-tight text-ink">
+            {tr('Bút toán Nợ / Có', 'Journal Entries')}
+          </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Balanced double-entry ledger (`SUM(debit) == SUM(credit)`). Posted entries are immutable — corrections use Reversal.
+            {tr(
+              'Sổ cái kép luôn cân bằng (Tổng Nợ = Tổng Có). Bút toán đã ghi sổ chỉ sửa bằng phiếu đảo.',
+              'Balanced double-entry ledger. Posted entries are immutable — corrections use Reversal.',
+            )}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" disabled={(query.data?.items.length ?? 0) === 0}>
-            <Download className="h-3.5 w-3.5" strokeWidth={1.7} />Export
+            <Download className="h-3.5 w-3.5" strokeWidth={1.7} />{tr('Xuất Excel', 'Export')}
           </Button>
           <PermissionGate permission="accounting:journal:write">
-            <Button variant="primary"><Plus className="h-3.5 w-3.5" strokeWidth={1.8} />New Manual JE</Button>
+            <Button variant="primary"><Plus className="h-3.5 w-3.5" strokeWidth={1.8} />{tr('Lập bút toán mới', 'New Manual JE')}</Button>
           </PermissionGate>
         </div>
       </div>
@@ -104,7 +111,7 @@ export function JournalEntriesPage() {
         columns={columns}
         loading={query.isLoading}
         error={parsedError ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() } : null}
-        emptyTitle="No journal entries found. Connect Accounting API (#10)."
+        emptyTitle={tr('Chưa có bút toán nào.', 'No journal entries found.')}
         pagination={{ page, size, totalElements: query.data?.totalElements ?? 0, totalPages: query.data?.totalPages ?? 1, onPageChange: setPage, onPageSizeChange: (s) => { setSize(s); setPage(0) } }}
       />
 
