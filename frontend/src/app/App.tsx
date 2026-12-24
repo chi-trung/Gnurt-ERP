@@ -1,6 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { MainErpLayout } from '@/layouts/MainErpLayout'
+import { AuditLogsPage } from '@/modules/admin/AuditLogsPage'
+import { RolesPage } from '@/modules/admin/RolesPage'
+import { UsersPage } from '@/modules/admin/UsersPage'
+import { LoginPage } from '@/modules/auth/LoginPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
 import { PrimitivesPreviewPage } from '@/pages/PrimitivesPreviewPage'
 
@@ -19,6 +23,7 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
+          <Route path="/login" element={<LoginPage />} />
           <Route element={<MainErpLayout />}>
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<PrimitivesPreviewPage />} />
@@ -92,16 +97,10 @@ export function App() {
                 />
               }
             />
-            <Route
-              path="/admin/*"
-              element={
-                <PlaceholderPage
-                  title="Administration"
-                  description="Users, Roles & Permissions matrix, and immutable Audit Logs."
-                  issueRef="Issue #6"
-                />
-              }
-            />
+            <Route path="/admin/users" element={<UsersPage />} />
+            <Route path="/admin/roles" element={<RolesPage />} />
+            <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
+            <Route path="/admin/*" element={<Navigate to="/admin/users" replace />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Route>
         </Routes>
