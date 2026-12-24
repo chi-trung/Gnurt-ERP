@@ -106,7 +106,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Administration',
     items: [
-      { label: 'Users & Roles', path: '/admin/users', icon: ShieldCheck, permission: 'identity:user:manage' },
+      { label: 'Users', path: '/admin/users', icon: Users, permission: 'identity:user:manage' },
+      { label: 'Roles & Permissions', path: '/admin/roles', icon: ShieldCheck, permission: 'identity:role:manage' },
       { label: 'Audit Logs', path: '/admin/audit-logs', icon: Database, permission: 'identity:audit:read' },
     ],
   },
