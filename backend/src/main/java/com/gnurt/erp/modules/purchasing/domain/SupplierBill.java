@@ -206,4 +206,23 @@ public class SupplierBill extends AuditableEntity {
         }
         this.status = BillStatus.CANCELLED;
     }
+
+    /**
+     * Applies a supplier payment allocation: PARTIALLY_PAID or PAID once paid_amount reaches
+     * total_amount (used by the unified AP payment flow, issue #27).
+     */
+    public void applyPayment(BigDecimal amount) {
+        if (status != BillStatus.POSTED && status != BillStatus.PARTIALLY_PAID) {
+            throw new AppException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "Payments can only be allocated to POSTED bills (status " + status + ")");
+        }
+        BigDecimal outstanding = totalAmount.subtract(paidAmount);
+        if (amount.compareTo(outstanding) > 0) {
+            throw new AppException(ErrorCode.VALIDATION_ERROR,
+                    "Allocation exceeds the outstanding bill balance");
+        }
+        this.paidAmount = paidAmount.add(amount).setScale(4, RoundingMode.HALF_UP);
+        this.status = paidAmount.compareTo(totalAmount) >= 0
+                ? BillStatus.PAID : BillStatus.PARTIALLY_PAID;
+    }
 }
