@@ -119,3 +119,25 @@ jobs:
       - name: Build production bundle
         if: steps.check.outputs.exists == 'true'
         run: npm run build
+
+  auto-merge:
+    name: Auto-Merge (Squash & Delete Branch)
+    needs: [pr-conventions, backend-ci, frontend-ci]
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Enable auto-merge or squash merge immediately
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          echo "All CI checks passed for PR #$PR_NUMBER — merging via Squash & Merge..."
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash --delete-branch || \
+            gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --auto --squash --delete-branch
