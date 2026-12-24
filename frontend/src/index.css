@@ -1,42 +1,51 @@
 @import "tailwindcss";
 
 /*
- * gnurt-erp Mature Enterprise Design Tokens (Anti-AI-Slop)
- * Ref: docs/05-frontend-spec.md#1
+ * gnurt-erp Refined Enterprise Design Tokens
+ * Rich dark-slate sidebar + crisp cool canvas + Be Vietnam Pro + subtle tonal accents
  */
 @theme {
-  /* Fonts */
-  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  /* Fonts tuned for Vietnamese & English legibility */
+  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Neutral Canvas & Surfaces (90%) */
-  --color-canvas: #f6f7f9;
+  /* Cool Tinted Canvas & Crisp Surfaces */
+  --color-canvas: #eef2f6;
   --color-surface: #ffffff;
-  --color-surface-muted: #f1f3f5;
-  --color-border: #e4e4e7;
-  --color-border-strong: #d4d4d8;
+  --color-surface-muted: #f4f6f9;
+  --color-border: #dde3ea;
+  --color-border-strong: #c7d0db;
+
+  /* Deep Navy Sidebar Palette (gives structure & vitality without neon slop) */
+  --color-sidebar: #0f2035;
+  --color-sidebar-hover: #18304d;
+  --color-sidebar-active: #1f3c60;
+  --color-sidebar-border: #1e3550;
+  --color-sidebar-text: #b7c6d9;
+  --color-sidebar-muted: #7890ad;
 
   /* Text Hierarchy */
-  --color-ink: #111827;
-  --color-ink-secondary: #52525b;
-  --color-ink-muted: #71717a;
+  --color-ink: #0f172a;
+  --color-ink-secondary: #475569;
+  --color-ink-muted: #64748b;
 
-  /* Restrained Single Brand Accent (8%) */
-  --color-brand: #1e3a5f;
-  --color-brand-hover: #162d4a;
-  --color-brand-subtle: #eff3f8;
+  /* Brand Accent (Refined Corporate Sapphire/Navy) */
+  --color-brand: #1d4e89;
+  --color-brand-hover: #163d6c;
+  --color-brand-subtle: #eaf2fb;
+  --color-brand-bright: #3b82f6;
 
-  /* Semantic Alerts & Status Dots Only (2%) */
+  /* Semantic Accents (restrained, crisp) */
   --color-status-success: #15803d;
   --color-status-info: #1d4ed8;
   --color-status-warning: #b45309;
   --color-status-danger: #b91c1c;
   --color-status-closed: #0f766e;
-  --color-status-draft: #71717a;
+  --color-status-draft: #64748b;
 
   /* Tight Enterprise Radii */
-  --radius-control: 3px;
-  --radius-panel: 4px;
+  --radius-control: 4px;
+  --radius-panel: 5px;
   --radius-dialog: 6px;
 }
 
@@ -51,7 +60,7 @@
   body {
     font-family: var(--font-sans);
     font-size: 13px;
-    line-height: 1.45;
+    line-height: 1.5;
     color: var(--color-ink);
     background-color: var(--color-canvas);
   }
@@ -61,18 +70,29 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Crisp enterprise scrollbars inside table/sidebar containers */
+/* Crisp scrollbars */
 .erp-scroll::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 .erp-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 .erp-scroll::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
-  border-radius: 2px;
+  background: #c7d0db;
+  border-radius: 3px;
 }
 .erp-scroll::-webkit-scrollbar-thumb:hover {
-  background: #a1a1aa;
+  background: #94a3b8;
+}
+
+.erp-sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.erp-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.erp-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: #28466a;
+  border-radius: 3px;
 }

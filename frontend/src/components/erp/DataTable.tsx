@@ -8,8 +8,10 @@ import {
   type SortingState,
 } from '@tanstack/react-table'
 import { useState, type ReactNode } from 'react'
-import { AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, RotateCcw } from 'lucide-react'
+import { Info, ArrowDown, ArrowUp, ArrowUpDown, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { UI_TEXT } from '@/i18n/messages'
+import { useLocaleStore } from '@/stores/localeStore'
 import { cn } from '@/lib/utils'
 
 export interface DataTablePagination {
@@ -66,6 +68,8 @@ export function DataTable<TData extends { id: string }>({
   className,
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([])
+  const locale = useLocaleStore((s) => s.locale)
+  const t = UI_TEXT[locale]
 
   const table = useReactTable({
     data,
@@ -107,17 +111,19 @@ export function DataTable<TData extends { id: string }>({
       )}
     >
       {error && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-status-danger/30 bg-[#fef2f2] px-4 py-2.5 text-[12px]">
-          <div className="flex min-w-0 items-center gap-2 text-status-danger">
-            <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface-muted/80 px-4 py-2.5 text-[12px] text-ink-secondary">
+          <div className="flex min-w-0 items-center gap-2">
+            <Info className="h-4 w-4 shrink-0 text-brand" strokeWidth={1.7} />
             <span className="truncate">
-              {error.code && (
-                <strong className="mr-1.5 font-mono text-[11px]">[{error.code}]</strong>
+              <span className="font-medium text-ink">
+                {error.code === 'NETWORK_ERROR' ? t.apiOfflineTitle : error.message}
+              </span>
+              {error.code === 'NETWORK_ERROR' && (
+                <span className="ml-1.5 text-ink-secondary">{t.apiOfflineHint}</span>
               )}
-              {error.message}
               {error.traceId && (
                 <span className="ml-2 font-mono text-[11px] text-ink-muted">
-                  traceId: {error.traceId}
+                  #{error.traceId}
                 </span>
               )}
             </span>
@@ -125,7 +131,7 @@ export function DataTable<TData extends { id: string }>({
           {error.onRetry && (
             <Button size="xs" variant="secondary" onClick={error.onRetry}>
               <RotateCcw className="h-3 w-3" strokeWidth={1.7} />
-              Retry
+              {t.retry}
             </Button>
           )}
         </div>
@@ -250,8 +256,8 @@ export function DataTable<TData extends { id: string }>({
       {pagination && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-canvas/50 px-3 py-2 text-[12px] text-ink-secondary">
           <div className="tabular-nums">
-            Showing <strong className="font-medium text-ink">{rangeStart}</strong>–
-            <strong className="font-medium text-ink">{rangeEnd}</strong> of{' '}
+            {t.showing} <strong className="font-medium text-ink">{rangeStart}</strong>–
+            <strong className="font-medium text-ink">{rangeEnd}</strong> {t.of}{' '}
             <strong className="font-medium text-ink">
               {pagination.totalElements}
             </strong>
@@ -266,7 +272,7 @@ export function DataTable<TData extends { id: string }>({
             >
               {[20, 50, 100].map((size) => (
                 <option key={size} value={size}>
-                  {size} / page
+                  {size} {t.perPage}
                 </option>
               ))}
             </select>
@@ -278,7 +284,7 @@ export function DataTable<TData extends { id: string }>({
                 disabled={pagination.page <= 0}
                 onClick={() => pagination.onPageChange(pagination.page - 1)}
               >
-                Prev
+                {t.prev}
               </Button>
               <span className="px-2 font-mono text-[11px] tabular-nums text-ink">
                 {pagination.page + 1} / {Math.max(pagination.totalPages, 1)}
@@ -289,7 +295,7 @@ export function DataTable<TData extends { id: string }>({
                 disabled={pagination.page + 1 >= pagination.totalPages}
                 onClick={() => pagination.onPageChange(pagination.page + 1)}
               >
-                Next
+                {t.next}
               </Button>
             </div>
           </div>
