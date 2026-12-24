@@ -23,4 +23,11 @@ public interface MasterDataFacade {
 
     /** Ids of products whose SKU or name contains the given term (for list search filters). */
     java.util.Set<UUID> findProductIdsMatching(String term);
+
+    /** Chart of Accounts lookup by id (used by accounting for report rendering). */
+    Map<UUID, com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.AccountInfo> findAccounts(
+            Collection<UUID> accountIds);
+
+    /** Resolves account codes (e.g. "1200") to ids; missing codes are reported as an error. */
+    Map<String, UUID> findAccountIdsByCodes(Collection<String> accountCodes);
 }

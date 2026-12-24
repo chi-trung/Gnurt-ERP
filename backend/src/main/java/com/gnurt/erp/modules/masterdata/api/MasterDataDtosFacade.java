@@ -28,4 +28,12 @@ public final class MasterDataDtosFacade {
             String name,
             boolean active) {
     }
+
+    public record AccountInfo(
+            UUID id,
+            String code,
+            String name,
+            String accountType,
+            boolean active) {
+    }
 }
