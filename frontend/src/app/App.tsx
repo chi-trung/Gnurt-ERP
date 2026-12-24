@@ -5,6 +5,11 @@ import { AuditLogsPage } from '@/modules/admin/AuditLogsPage'
 import { RolesPage } from '@/modules/admin/RolesPage'
 import { UsersPage } from '@/modules/admin/UsersPage'
 import { LoginPage } from '@/modules/auth/LoginPage'
+import { AdjustmentsPage } from '@/modules/inventory/AdjustmentsPage'
+import { GrnsPage } from '@/modules/inventory/GrnsPage'
+import { StockBalancesPage } from '@/modules/inventory/StockBalancesPage'
+import { StockLedgerPage } from '@/modules/inventory/StockLedgerPage'
+import { TransfersPage } from '@/modules/inventory/TransfersPage'
 import { AccountsPage } from '@/modules/masterdata/AccountsPage'
 import { PartnersPage } from '@/modules/masterdata/PartnersPage'
 import { ProductsPage } from '@/modules/masterdata/ProductsPage'
@@ -61,16 +66,12 @@ export function App() {
                 />
               }
             />
-            <Route
-              path="/inventory/*"
-              element={
-                <PlaceholderPage
-                  title="Inventory Management"
-                  description="Stock Balances, immutable Stock Ledger, GRNs, Transfers, and Adjustments."
-                  issueRef="Issue #26"
-                />
-              }
-            />
+            <Route path="/inventory/balances" element={<StockBalancesPage />} />
+            <Route path="/inventory/ledger" element={<StockLedgerPage />} />
+            <Route path="/inventory/grns" element={<GrnsPage />} />
+            <Route path="/inventory/transfers" element={<TransfersPage />} />
+            <Route path="/inventory/adjustments" element={<AdjustmentsPage />} />
+            <Route path="/inventory/*" element={<Navigate to="/inventory/balances" replace />} />
             <Route
               path="/accounting/*"
               element={
