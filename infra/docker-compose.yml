@@ -1,0 +1,83 @@
+# Local infrastructure for gnurt-erp (Phase 0)
+# Start with:  docker compose -f infra/docker-compose.yml up -d
+# Credentials/ports are overridable through infra/.env (copy .env.example).
+name: gnurt-erp
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gnurt-erp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gnurt_erp}
+      POSTGRES_USER: ${POSTGRES_USER:-gnurt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gnurt_local_dev}
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gnurt} -d ${POSTGRES_DB:-gnurt_erp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    container_name: gnurt-erp-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    command: >
+      sh -c 'if [ -n "$$REDIS_PASSWORD" ]; then
+               exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD";
+             else
+               exec redis-server --appendonly yes;
+             fi'
+    healthcheck:
+      test:
+        ["CMD-SHELL", 'if [ -n "$$REDIS_PASSWORD" ]; then redis-cli -a "$$REDIS_PASSWORD" ping | grep PONG; else redis-cli ping | grep PONG; fi']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  minio:
+    # NOTE: the upstream `minio/minio` Docker Hub repository was removed and
+    # `quay.io/minio/minio` now requires authentication, so the verified
+    # `elestio/minio` packaging of the same MinIO server binary is used locally.
+    image: elestio/minio:latest
+    container_name: gnurt-erp-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-gnurt_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-gnurt_minio_local_dev}
+      MINIO_BROWSER_REDIRECT_URL: http://localhost:${MINIO_CONSOLE_PORT:-9001}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/minio/health/live || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  postgres_data:
+    name: gnurt-erp-postgres-data
+  redis_data:
+    name: gnurt-erp-redis-data
+  minio_data:
+    name: gnurt-erp-minio-data
