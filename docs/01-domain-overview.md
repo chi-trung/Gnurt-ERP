@@ -1,15 +1,24 @@
 # 01 — Domain Overview & RBAC Matrix (`gnurt-erp`)
 
-## 1. Enterprise Model
-`gnurt-erp` models a **Multi-Warehouse Commercial & Distribution Company** (e.g., distributing consumer electronics, office supplies, or industrial goods):
-- Buys goods in bulk from **Suppliers** (`Procure-to-Pay`).
-- Stores goods across one or more **Branches / Warehouses**.
-- Sells goods (both cash and credit terms, e.g. Net 15 / Net 30) to B2B/B2C **Customers** (`Order-to-Cash`).
-- Tracks real-time inventory value using **Moving Average Cost (MAC)**.
-- Automatically maintains double-entry accounting books (`General Ledger`, `AR/AP`, `P&L`, `Trial Balance`).
-- Manages employees, attendance, leave, and monthly payroll (`HRM`).
+## 1. Enterprise Model — Gnurt Distribution Co., Ltd.
+`gnurt-erp` models **Gnurt Distribution Co., Ltd.**, a **B2B Multi-Warehouse IT & Office Equipment Distribution Company**:
+- **Business Model:** Purchases wholesale IT & office equipment from Tier-1 distributors/manufacturers (**Suppliers** — `Procure-to-Pay`), stores inventory across **2 branches & 3 warehouses**, and sells wholesale to SMEs, schools, and retail resellers (**Customers** — `Order-to-Cash`) on cash or credit terms (`Net 15` / `Net 30`).
+- **Branches & Warehouses:**
+  - **Ho Chi Minh City Branch (`BR-HCM`):** `WH-HCM-01` (Tan Binh Main Warehouse), `WH-HCM-02` (District 7 Secondary Warehouse)
+  - **Hanoi Branch (`BR-HN`):** `WH-HN-01` (Cau Giay Warehouse)
+- **4 Product Categories (25–30 realistic SKUs, e.g., never `"Product A"`):**
+  1. **Laptops & Computers** (`CAT-LAP`): Dell Latitude, Lenovo ThinkPad, HP ProBook...
+  2. **Monitors & Displays** (`CAT-MON`): Dell UltraSharp, LG IPS...
+  3. **IT Accessories** (`CAT-ACC`): Logitech mice/keyboards, USB-C docks, SSDs, network switches...
+  4. **Office Equipment** (`CAT-OFF`): HP/Canon printers, toner cartridges, A4 paper...
+- **Core Capabilities:**
+  - Tracks real-time inventory value using **Moving Average Cost (MAC)**.
+  - Enforces customer credit limits & stock reservation on Sales Order approval.
+  - Supports partial receipts (`GRN`), partial deliveries (`DO`), inter-warehouse transfers, and sales returns.
+  - Automatically maintains double-entry accounting books (`General Ledger`, `AR/AP`, `P&L`, `Trial Balance`).
+  - Manages **15 employees**, attendance, leave, and monthly payroll (`HRM`).
 
-**Default Currency:** `VND` (or configurable per company; recommended demo default: `USD` or `VND` — pick `USD` for cleaner international readability on GitHub, OR `VND` with 0 decimal display. Let's standardize storage at `NUMERIC(19,4)` with `company_settings.base_currency = 'VND'` and currency formatting helper configurable from settings so switching is effortless).
+**Default Currency:** `VND` (stored at `NUMERIC(19,4)` with `company_settings.base_currency = 'VND'`; display scale `0` for VND, formatted via centralized utility so switching currency is effortless).
 
 ---
 

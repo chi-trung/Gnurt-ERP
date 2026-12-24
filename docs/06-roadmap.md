@@ -90,9 +90,10 @@ Build **strictly one vertical slice (backend + DB migration + tests + frontend U
 
 ## Phase 6 — Realistic Seed Data & Portfolio Polish
 **Scope:**
-- Idempotent `DemoDataSeeder` (active under `demo` profile) generating **6 months of realistic company history**:
-  - 2 branches, 3 warehouses, 25–30 products across 4 categories, 12 customers, 6 suppliers.
-  - 40+ POs/GRNs/Bills, 60+ SOs/DOs/Invoices (mix of Paid, Partially Paid, Overdue, Draft, Pending Approval), transfers, adjustments, 2 returns, and 15 employees with payroll runs.
+- Idempotent `DemoDataSeeder` (active under `demo` profile) generating **6 months of realistic history for Gnurt Distribution Co., Ltd.** (IT & Office Equipment B2B — no `"Product A"` / `"Customer 1"` placeholders!):
+  - 2 branches (`BR-HCM`, `BR-HN`), 3 warehouses (`WH-HCM-01`, `WH-HCM-02`, `WH-HN-01`).
+  - 25–30 realistic SKUs across 4 categories (`CAT-LAP`, `CAT-MON`, `CAT-ACC`, `CAT-OFF`), 12 B2B customers (SMEs/schools/resellers with varied credit limits), 6 Tier-1 suppliers.
+  - 40+ POs/GRNs/Bills, 60+ SOs/DOs/Invoices (mix of Paid, Partially Paid, Overdue, Draft, Pending Approval), inter-warehouse transfers, adjustments, 2 sales returns, and 15 employees with payroll runs.
 - Root `README.md` polish: architecture diagram, screenshots/GIFs, live demo accounts, key engineering highlights.
 - GitHub Actions CI workflow (`.github/workflows/ci.yml`): backend `./mvnw test` + frontend `pnpm typecheck && pnpm build`.
 - Production-ready multi-stage `Dockerfile` for backend and frontend + root `docker-compose.prod.yml`.
