@@ -16,4 +16,11 @@ public interface SalesInvoiceRepository extends JpaRepository<SalesInvoice, UUID
     @EntityGraph(attributePaths = "lines")
     @Query("select i from SalesInvoice i where i.id = :id")
     Optional<SalesInvoice> findWithLinesById(@Param("id") UUID id);
+
+    @Query("""
+            select i from SalesInvoice i
+            where i.status in (com.gnurt.erp.modules.sales.domain.SalesInvoiceStatus.POSTED,
+                               com.gnurt.erp.modules.sales.domain.SalesInvoiceStatus.PARTIALLY_PAID)
+            """)
+    java.util.List<SalesInvoice> findOpenInvoices();
 }

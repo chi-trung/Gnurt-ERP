@@ -17,4 +17,11 @@ public interface PurchasingFacade {
     record BillState(UUID id, String billNo, UUID supplierId, BigDecimal totalAmount,
                      BigDecimal paidAmount, String status) {
     }
+
+    /** Outstanding payables for the AP aging report (issue #28). */
+    java.util.List<OpenPayable> findOpenPayables();
+
+    record OpenPayable(UUID billId, UUID supplierId, java.time.LocalDate dueDate,
+                       BigDecimal outstanding) {
+    }
 }

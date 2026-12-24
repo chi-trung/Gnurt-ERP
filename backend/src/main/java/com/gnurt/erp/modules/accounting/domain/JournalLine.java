@@ -56,6 +56,10 @@ public class JournalLine extends BaseEntity {
         this.entry = entry;
     }
 
+    public JournalEntry getEntry() {
+        return entry;
+    }
+
     public UUID getAccountId() {
         return accountId;
     }

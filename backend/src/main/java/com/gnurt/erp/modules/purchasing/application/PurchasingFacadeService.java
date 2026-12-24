@@ -31,6 +31,16 @@ public class PurchasingFacadeService implements PurchasingFacade {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public java.util.List<OpenPayable> findOpenPayables() {
+        return billRepository.findOpenBills().stream()
+                .filter(bill -> bill.getTotalAmount().subtract(bill.getPaidAmount()).signum() > 0)
+                .map(bill -> new OpenPayable(bill.getId(), bill.getSupplierId(),
+                        bill.getDueDate(), bill.getTotalAmount().subtract(bill.getPaidAmount())))
+                .toList();
+    }
+
+    @Override
     @Transactional
     public void applyBillPayment(UUID billId, BigDecimal amount) {
         SupplierBill bill = billRepository.findById(billId)

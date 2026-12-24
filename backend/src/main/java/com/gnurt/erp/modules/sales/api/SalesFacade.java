@@ -18,4 +18,11 @@ public interface SalesFacade {
     record InvoiceState(UUID id, String invoiceNo, UUID customerId, BigDecimal totalAmount,
                         BigDecimal paidAmount, String status) {
     }
+
+    /** Outstanding receivables for the AR aging report (issue #28). */
+    java.util.List<OpenReceivable> findOpenReceivables();
+
+    record OpenReceivable(UUID invoiceId, UUID customerId, java.time.LocalDate dueDate,
+                          BigDecimal outstanding) {
+    }
 }

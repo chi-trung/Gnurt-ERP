@@ -26,4 +26,11 @@ public interface JournalLineRepository extends JpaRepository<JournalLine, UUID> 
             """)
     List<Object[]> sumsBetween(@org.springframework.data.repository.query.Param("fromDate") java.time.LocalDate fromDate,
                                @org.springframework.data.repository.query.Param("toDate") java.time.LocalDate toDate);
+
+    @Query("""
+            select l from JournalLine l join fetch l.entry e
+            where e.status = com.gnurt.erp.modules.accounting.domain.JournalEntryStatus.POSTED
+            order by e.postingDate asc, e.entryNo asc, l.id asc
+            """)
+    List<JournalLine> findPostedLinesChronologically();
 }
