@@ -21,22 +21,30 @@ Branch, PR title, and PR body conventions follow the **FSoft / `course-qa-agent`
 | `features/Design_<Name>` | API/UI/Architecture design docs (parallel to impl branch) | `features/Design_SalesOrderReservationApi` |
 | `hotfix/Bug_<Name>` | Bug fixes and urgent patches | `hotfix/Bug_MacRoundingScale` |
 
+### Strict Rules — 1 User Story = 2 Parallel Branches (`course-qa-agent` rule)
+Every feature **User Story** (`type:feat`) MUST have **2 parallel branches** branched from `main` (do NOT merge one into the other; cross-link both PRs in each other's `Change Description` / `Attachments`):
+1. **Design Branch:** `features/Design_<PascalCaseSummary>` → PR title `[Feature] docs(design): <summary> (#<issue-number>)`
+   - Adds the API / DB / UI design doc under `docs/design/issue-<N>-<slug>.md` (request/response examples, edge cases, errors, layout flow, RBAC, confirmation/bulk rules).
+2. **Implementation Branch:** `features/Implementation_<PascalCaseSummary>` → PR title `[Feature] feat(<scope>): <summary> (#<issue-number>)`
+   - Contains the code, migrations, tests, and UI matching the design doc.
+
+*(Small chores/infra tasks and `hotfix/Bug_<Name>` fixes need only 1 branch unless they also modify an API/UI contract.)*
+
 - **Regex rule:** `^(features\/(Implementation|Design)|hotfix\/Bug)_[A-Z][A-Za-z0-9]+$`
-- **Strict rules:**
+- **Formatting rules:**
   - ASCII only, PascalCase after `_`, no spaces, no Vietnamese accents, no hyphens inside `<Name>`.
   - Keep `<Name>` concise (`2–5 words`, max ~40 chars).
-  - One branch = one Issue = one PR/MR.
 
-### Standard Lifecycle Flow
+### Standard Lifecycle Flow (User Story)
 ```text
 GitHub Issue (#N)
-  → git checkout main && git pull
-  → git checkout -b <category>/<Kind>_<PascalCaseSummary>
-  → Commit(s) with Conventional Commits + (#N)
-  → git push -u origin <branch>
-  → Open PR/MR (exact [<Tag>] <type>(<scope>): ... (#N) title + full DoD body)
+  ├── Branch 1: features/Design_<Name>         → docs/design/issue-<N>-<slug>.md
+  │                                               → PR: [Feature] docs(design): ... (#N)   (Refs #N)
+  └── Branch 2: features/Implementation_<Name> → code + migrations + tests
+                                                  → PR: [Feature] feat(<scope>): ... (#N)  (Closes #N)
+  → Cross-link Design PR ↔ Implementation PR in both descriptions
   → CI green + Review Checklist verified
-  → Squash and Merge → Delete remote & local branch
+  → Squash and Merge both → Delete remote & local branches
 ```
 
 ---

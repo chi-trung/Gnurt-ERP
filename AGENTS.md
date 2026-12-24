@@ -68,7 +68,10 @@ This file defines mandatory rules for any AI coding agent or developer working o
 
 ## 8. Git, GitHub Issues & PR/MR Rules (Mandatory)
 - Track all work in **GitHub Issues** (no Jira). Conventions follow the `course-qa-agent` standard (adapted to `(#N)` GitHub Issue keys) — see full spec & regex in `docs/07-git-workflow.md`.
-- **Branch format:** `features/Implementation_<PascalCaseSummary>`, `features/Design_<PascalCaseSummary>`, or `hotfix/Bug_<PascalCaseSummary>`. Never push directly to `main`; 1 branch = 1 issue = 1 PR/MR.
+- **1 User Story = 2 Parallel Branches (`course-qa-agent` rule):** Every `type:feat` User Story MUST have:
+  1. `features/Design_<PascalCaseSummary>` → design doc under `docs/design/issue-<N>-<slug>.md`, PR `[Feature] docs(design): <summary> (#<issue-number>)` (`Refs #<N>`).
+  2. `features/Implementation_<PascalCaseSummary>` → code/migrations/tests, PR `[Feature] feat(<scope>): <summary> (#<issue-number>)` (`Closes #<N>`).
+  - Do NOT merge one branch into the other; cross-link both PRs. (`chore`/`infra` and `hotfix/Bug_<PascalCaseSummary>` need 1 branch unless changing a contract.)
 - **Commit format (Conventional Commits):** `<type>(<scope>): <imperative summary> (#<issue-number>)`
   - Allowed types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `style`, `ci`.
   - Allowed scopes: module names (`identity`, `masterdata`, `inventory`, `purchasing`, `sales`, `accounting`, `hrm`, `reporting`, `shared`, `db`, `migrations`), UI scopes (`ui`, `layout`, `auth-ui`, `sales-ui`, ...), or `infra`/`ci`/`docs`/`deps`/`brand`.
