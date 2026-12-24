@@ -51,7 +51,8 @@ public class InventoryService implements InventoryFacade {
         balance.receive(qty, unitCost);
         balanceRepository.saveAndFlush(balance);
 
-        return appendLedger(balance, type, qty.negate(), qty, unitCost, command);
+        // Receipts record a positive qty_delta on the ledger.
+        return appendLedger(balance, type, qty, qty, unitCost, command);
     }
 
     @Override
