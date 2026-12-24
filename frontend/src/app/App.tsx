@@ -1,6 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { MainErpLayout } from '@/layouts/MainErpLayout'
+import { FinancialReportsPage } from '@/modules/accounting/FinancialReportsPage'
+import { FiscalPeriodsPage } from '@/modules/accounting/FiscalPeriodsPage'
+import { JournalEntriesPage } from '@/modules/accounting/JournalEntriesPage'
+import { PaymentsPage } from '@/modules/accounting/PaymentsPage'
 import { AuditLogsPage } from '@/modules/admin/AuditLogsPage'
 import { RolesPage } from '@/modules/admin/RolesPage'
 import { UsersPage } from '@/modules/admin/UsersPage'
@@ -73,16 +77,11 @@ export function App() {
             <Route path="/inventory/transfers" element={<TransfersPage />} />
             <Route path="/inventory/adjustments" element={<AdjustmentsPage />} />
             <Route path="/inventory/*" element={<Navigate to="/inventory/balances" replace />} />
-            <Route
-              path="/accounting/*"
-              element={
-                <PlaceholderPage
-                  title="Accounting & General Ledger"
-                  description="Journal Entries, Payments & Receipts, Fiscal Periods, and Financial Reports."
-                  issueRef="Issue #31"
-                />
-              }
-            />
+            <Route path="/accounting/journals" element={<JournalEntriesPage />} />
+            <Route path="/accounting/payments" element={<PaymentsPage />} />
+            <Route path="/accounting/periods" element={<FiscalPeriodsPage />} />
+            <Route path="/accounting/reports" element={<FinancialReportsPage />} />
+            <Route path="/accounting/*" element={<Navigate to="/accounting/journals" replace />} />
             <Route
               path="/hrm/*"
               element={
