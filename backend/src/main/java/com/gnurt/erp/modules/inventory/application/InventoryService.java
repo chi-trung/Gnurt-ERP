@@ -3,6 +3,8 @@ package com.gnurt.erp.modules.inventory.application;
 import com.gnurt.erp.modules.inventory.api.InventoryFacade;
 import com.gnurt.erp.modules.inventory.api.dto.InventoryFacadeDtos.InventoryMovementCommand;
 import com.gnurt.erp.modules.inventory.api.dto.InventoryFacadeDtos.StockMovementResult;
+import com.gnurt.erp.modules.inventory.api.dto.InventoryFacadeDtos.TransferStockCommand;
+import com.gnurt.erp.modules.inventory.api.dto.InventoryFacadeDtos.TransferStockResult;
 import com.gnurt.erp.modules.inventory.domain.MovementType;
 import com.gnurt.erp.modules.inventory.domain.StockBalance;
 import com.gnurt.erp.modules.inventory.domain.StockLedger;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -95,6 +98,50 @@ public class InventoryService implements InventoryFacade {
         StockBalance balance = lockBalance(warehouseId, productId);
         balance.releaseReservation(releaseQty);
         balanceRepository.saveAndFlush(balance);
+    }
+
+    @Override
+    @Transactional
+    public TransferStockResult transfer(TransferStockCommand command) {
+        BigDecimal qty = requirePositiveQty(command.qty());
+        if (command.fromWarehouseId() == null || command.toWarehouseId() == null) {
+            throw new AppException(ErrorCode.VALIDATION_ERROR, "Source and destination warehouses are required");
+        }
+        if (command.fromWarehouseId().equals(command.toWarehouseId())) {
+            throw new AppException(ErrorCode.VALIDATION_ERROR,
+                    "Source and destination warehouses must be different");
+        }
+
+        balanceRepository.insertIfAbsent(command.fromWarehouseId(), command.productId());
+        balanceRepository.insertIfAbsent(command.toWarehouseId(), command.productId());
+        List<StockBalance> locked = balanceRepository.lockAllInOrder(
+                List.of(command.fromWarehouseId(), command.toWarehouseId()), List.of(command.productId()));
+        StockBalance source = locked.stream()
+                .filter(b -> b.getWarehouseId().equals(command.fromWarehouseId()))
+                .findFirst().orElseThrow(() -> new AppException(ErrorCode.INTERNAL_ERROR, "Source balance missing"));
+        StockBalance destination = locked.stream()
+                .filter(b -> b.getWarehouseId().equals(command.toWarehouseId()))
+                .findFirst().orElseThrow(() -> new AppException(ErrorCode.INTERNAL_ERROR, "Destination balance missing"));
+
+        BigDecimal unitCost = source.getMovingAvgCost();
+        source.issue(qty);
+        destination.receive(qty, unitCost);
+        balanceRepository.saveAndFlush(source);
+        balanceRepository.saveAndFlush(destination);
+
+        Instant movementDate = command.movementDate() != null ? command.movementDate() : Instant.now();
+        BigDecimal totalCost = qty.multiply(unitCost).setScale(StockBalance.SCALE, RoundingMode.HALF_UP);
+        ledgerRepository.save(new StockLedger(source.getWarehouseId(), source.getProductId(),
+                MovementType.TRANSFER_OUT, qty.negate(), unitCost, totalCost,
+                source.getOnHandQty(), source.getMovingAvgCost(), command.referenceType(),
+                command.referenceId(), command.referenceNo(), movementDate, command.notes()));
+        ledgerRepository.save(new StockLedger(destination.getWarehouseId(), destination.getProductId(),
+                MovementType.TRANSFER_IN, qty, unitCost, totalCost,
+                destination.getOnHandQty(), destination.getMovingAvgCost(), command.referenceType(),
+                command.referenceId(), command.referenceNo(), movementDate, command.notes()));
+
+        return new TransferStockResult(unitCost, source.getOnHandQty(),
+                destination.getOnHandQty(), destination.getMovingAvgCost());
     }
 
     /**

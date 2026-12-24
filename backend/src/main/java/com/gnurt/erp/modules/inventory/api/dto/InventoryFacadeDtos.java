@@ -32,6 +32,26 @@ public final class InventoryFacadeDtos {
             String notes) {
     }
 
+    /** One inter-warehouse transfer line (moves qty from source MAC to destination MAC). */
+    public record TransferStockCommand(
+            UUID fromWarehouseId,
+            UUID toWarehouseId,
+            UUID productId,
+            BigDecimal qty,
+            String referenceType,
+            UUID referenceId,
+            String referenceNo,
+            Instant movementDate,
+            String notes) {
+    }
+
+    public record TransferStockResult(
+            BigDecimal unitCost,
+            BigDecimal sourceBalanceAfter,
+            BigDecimal destinationBalanceAfter,
+            BigDecimal destinationAvgCostAfter) {
+    }
+
     public record StockMovementResult(
             UUID ledgerId,
             UUID warehouseId,
