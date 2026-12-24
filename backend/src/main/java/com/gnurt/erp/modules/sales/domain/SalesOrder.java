@@ -273,4 +273,16 @@ public class SalesOrder extends AuditableEntity {
     public void releaseReserved() {
         lines.forEach(SalesOrderLine::releaseReservation);
     }
+
+    /** Recomputes delivered status after a delivery order is confirmed (issue #29). */
+    public void refreshDeliveryStatus() {
+        boolean allDelivered = !lines.isEmpty() && lines.stream()
+                .allMatch(line -> line.getDeliveredQty().compareTo(line.getOrderedQty()) >= 0);
+        boolean anyDelivered = lines.stream().anyMatch(line -> line.getDeliveredQty().signum() > 0);
+        if (allDelivered) {
+            this.status = SalesOrderStatus.DELIVERED;
+        } else if (anyDelivered) {
+            this.status = SalesOrderStatus.PARTIALLY_DELIVERED;
+        }
+    }
 }
