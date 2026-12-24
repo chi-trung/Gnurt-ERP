@@ -10,6 +10,10 @@ import { PartnersPage } from '@/modules/masterdata/PartnersPage'
 import { ProductsPage } from '@/modules/masterdata/ProductsPage'
 import { SettingsPage } from '@/modules/masterdata/SettingsPage'
 import { WarehousesPage } from '@/modules/masterdata/WarehousesPage'
+import { PurchaseOrderFormPage } from '@/modules/purchasing/PurchaseOrderFormPage'
+import { PurchaseOrdersPage } from '@/modules/purchasing/PurchaseOrdersPage'
+import { RequisitionsPage } from '@/modules/purchasing/RequisitionsPage'
+import { SupplierBillsPage } from '@/modules/purchasing/SupplierBillsPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
 import { PrimitivesPreviewPage } from '@/pages/PrimitivesPreviewPage'
 
@@ -42,16 +46,11 @@ export function App() {
                 />
               }
             />
-            <Route
-              path="/purchasing/*"
-              element={
-                <PlaceholderPage
-                  title="Purchasing (Procure-to-Pay)"
-                  description="Purchase Requisitions, Purchase Orders, and Supplier Bills."
-                  issueRef="Issue #9"
-                />
-              }
-            />
+            <Route path="/purchasing/requisitions" element={<RequisitionsPage />} />
+            <Route path="/purchasing/orders" element={<PurchaseOrdersPage />} />
+            <Route path="/purchasing/orders/:id" element={<PurchaseOrderFormPage />} />
+            <Route path="/purchasing/bills" element={<SupplierBillsPage />} />
+            <Route path="/purchasing/*" element={<Navigate to="/purchasing/orders" replace />} />
             <Route
               path="/sales/*"
               element={
