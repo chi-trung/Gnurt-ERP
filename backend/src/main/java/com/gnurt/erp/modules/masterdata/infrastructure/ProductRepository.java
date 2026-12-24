@@ -15,4 +15,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
     Optional<Product> findBySkuIgnoreCase(String sku);
 
     List<Product> findAllByOrderBySkuAsc();
+
+    List<Product> findBySkuContainingIgnoreCaseOrNameContainingIgnoreCase(String sku, String name);
 }
