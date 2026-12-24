@@ -188,6 +188,16 @@ public class ReportingQueryRepository {
                 """);
     }
 
+    public List<Map<String, Object>> pendingLeaveRequests() {
+        return jdbcTemplate.queryForList("""
+                select l.id, e.employee_code as doc_no, e.full_name as requester,
+                       l.start_date as doc_date, null::numeric as amount, l.status
+                from leave_requests l
+                join employees e on e.id = l.employee_id
+                where l.status = 'PENDING'
+                """);
+    }
+
     private BigDecimal scale(BigDecimal value) {
         return value == null ? ZERO : value.setScale(4, RoundingMode.HALF_UP);
     }
