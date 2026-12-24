@@ -1,6 +1,7 @@
 package com.gnurt.erp.modules.masterdata.application;
 
 import com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.AccountInfo;
+import com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.CustomerInfo;
 import com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.SupplierInfo;
 import com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.ProductInfo;
 import com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.WarehouseInfo;
@@ -10,6 +11,7 @@ import com.gnurt.erp.modules.masterdata.domain.Uom;
 import com.gnurt.erp.modules.masterdata.domain.Account;
 import com.gnurt.erp.modules.masterdata.domain.Warehouse;
 import com.gnurt.erp.modules.masterdata.infrastructure.AccountRepository;
+import com.gnurt.erp.modules.masterdata.infrastructure.CustomerRepository;
 import com.gnurt.erp.modules.masterdata.infrastructure.ProductRepository;
 import com.gnurt.erp.modules.masterdata.infrastructure.SupplierRepository;
 import com.gnurt.erp.modules.masterdata.infrastructure.UomRepository;
@@ -34,17 +36,42 @@ public class MasterDataFacadeService implements MasterDataFacade {
     private final WarehouseRepository warehouseRepository;
     private final AccountRepository accountRepository;
     private final SupplierRepository supplierRepository;
+    private final CustomerRepository customerRepository;
 
     public MasterDataFacadeService(ProductRepository productRepository,
                                    UomRepository uomRepository,
                                    WarehouseRepository warehouseRepository,
                                    AccountRepository accountRepository,
-                                   SupplierRepository supplierRepository) {
+                                   SupplierRepository supplierRepository,
+                                   CustomerRepository customerRepository) {
         this.productRepository = productRepository;
         this.uomRepository = uomRepository;
         this.warehouseRepository = warehouseRepository;
         this.accountRepository = accountRepository;
         this.supplierRepository = supplierRepository;
+        this.customerRepository = customerRepository;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<CustomerInfo> findCustomer(UUID customerId) {
+        return customerRepository.findById(customerId).map(this::toCustomerInfo);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, CustomerInfo> findCustomers(Collection<UUID> customerIds) {
+        if (customerIds == null || customerIds.isEmpty()) {
+            return Map.of();
+        }
+        return customerRepository.findAllById(customerIds).stream()
+                .map(this::toCustomerInfo)
+                .collect(Collectors.toMap(CustomerInfo::id, Function.identity(), (a, b) -> a, LinkedHashMap::new));
+    }
+
+    private CustomerInfo toCustomerInfo(com.gnurt.erp.modules.masterdata.domain.Customer customer) {
+        return new CustomerInfo(customer.getId(), customer.getCode(), customer.getName(),
+                customer.getCreditLimit(), customer.getPaymentTermsDays(), customer.isActive());
     }
 
     @Override

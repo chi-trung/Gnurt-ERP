@@ -29,6 +29,15 @@ public final class MasterDataDtosFacade {
             boolean active) {
     }
 
+    public record CustomerInfo(
+            UUID id,
+            String code,
+            String name,
+            BigDecimal creditLimit,
+            int paymentTermsDays,
+            boolean active) {
+    }
+
     public record SupplierInfo(
             UUID id,
             String code,
