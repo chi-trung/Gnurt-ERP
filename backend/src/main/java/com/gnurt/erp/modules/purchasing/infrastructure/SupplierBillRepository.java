@@ -16,4 +16,11 @@ public interface SupplierBillRepository extends JpaRepository<SupplierBill, UUID
     @EntityGraph(attributePaths = "lines")
     @Query("select b from SupplierBill b where b.id = :id")
     Optional<SupplierBill> findWithLinesById(@Param("id") UUID id);
+
+    @Query("""
+            select b from SupplierBill b
+            where b.status in (com.gnurt.erp.modules.purchasing.domain.BillStatus.POSTED,
+                               com.gnurt.erp.modules.purchasing.domain.BillStatus.PARTIALLY_PAID)
+            """)
+    java.util.List<SupplierBill> findOpenBills();
 }

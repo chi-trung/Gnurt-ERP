@@ -31,6 +31,16 @@ public class SalesFacadeService implements SalesFacade {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public java.util.List<OpenReceivable> findOpenReceivables() {
+        return invoiceRepository.findOpenInvoices().stream()
+                .filter(invoice -> invoice.getTotalAmount().subtract(invoice.getPaidAmount()).signum() > 0)
+                .map(invoice -> new OpenReceivable(invoice.getId(), invoice.getCustomerId(),
+                        invoice.getDueDate(), invoice.getTotalAmount().subtract(invoice.getPaidAmount())))
+                .toList();
+    }
+
+    @Override
     @Transactional
     public void applyInvoicePayment(UUID invoiceId, BigDecimal amount) {
         SalesInvoice invoice = invoiceRepository.findById(invoiceId)

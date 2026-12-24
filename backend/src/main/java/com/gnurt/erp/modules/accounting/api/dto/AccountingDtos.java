@@ -106,4 +106,38 @@ public final class AccountingDtos {
             BigDecimal totalDebit,
             BigDecimal totalCredit) {
     }
+
+    public record GeneralLedgerRowResponse(
+            UUID entryId,
+            String entryNo,
+            LocalDate postingDate,
+            UUID accountId,
+            String accountCode,
+            String accountName,
+            String description,
+            BigDecimal debit,
+            BigDecimal credit,
+            BigDecimal runningBalance) {
+    }
+
+    public record ProfitAndLossResponse(
+            BigDecimal revenue,
+            BigDecimal salesReturns,
+            BigDecimal cogs,
+            BigDecimal grossProfit,
+            BigDecimal operatingExpenses,
+            BigDecimal netProfit) {
+    }
+
+    public record AgingRowResponse(
+            UUID id,
+            String partnerCode,
+            String partnerName,
+            BigDecimal current,
+            BigDecimal days1To30,
+            BigDecimal days31To60,
+            BigDecimal days61To90,
+            BigDecimal days90Plus,
+            BigDecimal total) {
+    }
 }
