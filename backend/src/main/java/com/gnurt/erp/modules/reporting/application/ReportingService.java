@@ -86,6 +86,9 @@ public class ReportingService {
         if (authorities.contains("sales:return:approve")) {
             items.addAll(mapRows("SALES_RETURN", queryRepository.pendingSalesReturns()));
         }
+        if (authorities.contains("hrm:leave:approve")) {
+            items.addAll(mapRows("LEAVE_REQUEST", queryRepository.pendingLeaveRequests()));
+        }
 
         items.sort(Comparator.comparing(ApprovalItemResponse::submittedDate,
                 Comparator.nullsLast(Comparator.reverseOrder())));
