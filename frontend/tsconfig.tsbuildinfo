@@ -1,1 +1,0 @@
-{"root":["./src/main.tsx","./src/vite-env.d.ts","./src/api/http.ts","./src/api/types.ts","./src/app/app.tsx","./src/config/navigation.ts","./src/layouts/mainerplayout.tsx","./src/lib/utils.ts","./src/pages/placeholderpage.tsx","./src/stores/authstore.ts"],"version":"5.8.3"}
