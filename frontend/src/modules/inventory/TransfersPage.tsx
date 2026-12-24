@@ -11,8 +11,10 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function TransfersPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -105,17 +107,17 @@ export function TransfersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Stock Transfers
+            {tr('Chuyển kho nội bộ', 'Stock Transfers')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Move stock between warehouses at source Moving Average Cost (zero P&L impact).
+            {tr('Luân chuyển hàng hóa giữa các kho theo đúng giá vốn bình quân kho xuất.', 'Move stock between warehouses at source Moving Average Cost.')}
           </p>
         </div>
 
         <PermissionGate permission="inventory:transfer:write">
           <Button variant="primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            New Transfer
+            {tr('Tạo phiếu chuyển kho', 'New Transfer')}
           </Button>
         </PermissionGate>
       </div>
@@ -129,7 +131,7 @@ export function TransfersPage() {
             ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() }
             : null
         }
-        emptyTitle="No transfers found. Connect Inventory API (#24)."
+        emptyTitle={tr('Chưa có phiếu chuyển kho nào.', 'No transfers found.')}
         pagination={{
           page,
           size,

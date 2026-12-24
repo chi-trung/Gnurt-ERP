@@ -4,8 +4,10 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { extractApiErrorMessage } from '@/api/http'
 import { masterdataApi, type AccountDto } from '@/api/masterdataApi'
 import { DataTable, StatusIndicator } from '@/components/erp'
+import { useTr } from '@/i18n/useTr'
 
 export function AccountsPage() {
+  const tr = useTr()
   const query = useQuery({
     queryKey: ['masterdata', 'accounts'],
     queryFn: masterdataApi.listAccounts,
@@ -78,10 +80,10 @@ export function AccountsPage() {
     <div className="min-w-0 space-y-4">
       <div className="border-b border-border pb-3">
         <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-          Chart of Accounts
+          {tr('Hệ thống tài khoản kế toán', 'Chart of Accounts')}
         </h1>
         <p className="mt-0.5 text-[13px] text-ink-secondary">
-          Standard double-entry accounts (`1010`–`5190`) used for automated GL postings.
+          {tr('Hệ thống tài khoản chuẩn dùng để hạch toán tự động các bút toán Nợ / Có.', 'Standard double-entry accounts used for automated GL postings.')}
         </p>
       </div>
 
@@ -99,7 +101,7 @@ export function AccountsPage() {
               }
             : null
         }
-        emptyTitle="Chart of Accounts will load once Master Data API (#5) is connected."
+        emptyTitle={tr('Chưa có tài khoản kế toán nào.', 'Chart of Accounts not loaded.')}
       />
     </div>
   )

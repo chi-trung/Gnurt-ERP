@@ -4,11 +4,13 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { extractApiErrorMessage } from '@/api/http'
 import { masterdataApi, type SimpleMasterDto } from '@/api/masterdataApi'
 import { DataTable, StatusIndicator } from '@/components/erp'
+import { useTr } from '@/i18n/useTr'
 import { cn } from '@/lib/utils'
 
 type RefTab = 'CATEGORIES' | 'UOMS' | 'TAXES'
 
 export function SettingsPage() {
+  const tr = useTr()
   const [tab, setTab] = useState<RefTab>('CATEGORIES')
 
   const query = useQuery({
@@ -70,10 +72,10 @@ export function SettingsPage() {
     <div className="min-w-0 space-y-4">
       <div className="border-b border-border pb-3">
         <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-          Categories, UoMs & Taxes
+          {tr('Danh mục, đơn vị tính & thuế', 'Categories, UoMs & Taxes')}
         </h1>
         <p className="mt-0.5 text-[13px] text-ink-secondary">
-          Reference tables shared across product catalog and order lines.
+          {tr('Các bảng danh mục dùng chung cho sản phẩm và dòng chi tiết đơn hàng.', 'Reference tables shared across product catalog and order lines.')}
         </p>
       </div>
 
@@ -90,7 +92,7 @@ export function SettingsPage() {
                 : 'border-transparent text-ink-secondary hover:text-ink',
             )}
           >
-            {t === 'CATEGORIES' ? 'Categories' : t === 'UOMS' ? 'Units of Measure' : 'Tax Rates'}
+            {t === 'CATEGORIES' ? tr('Nhóm hàng', 'Categories') : t === 'UOMS' ? tr('Đơn vị tính', 'Units of Measure') : tr('Thuế suất', 'Tax Rates')}
           </button>
         ))}
       </div>
@@ -109,7 +111,7 @@ export function SettingsPage() {
               }
             : null
         }
-        emptyTitle="No reference records loaded yet. Connect Master Data API (#5)."
+        emptyTitle={tr('Chưa có dữ liệu danh mục.', 'No reference records loaded.')}
       />
     </div>
   )

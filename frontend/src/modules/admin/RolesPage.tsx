@@ -5,9 +5,11 @@ import { extractApiErrorMessage } from '@/api/http'
 import { identityApi, type PermissionDto } from '@/api/identityApi'
 import { ConfirmActionDialog, PermissionGate } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 import { cn } from '@/lib/utils'
 
 export function RolesPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null)
   const [draftPerms, setDraftPerms] = useState<Set<string>>(new Set())
@@ -90,10 +92,10 @@ export function RolesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="min-w-0">
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Roles & Permissions
+            {tr('Vai trò & phân quyền', 'Roles & Permissions')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Configure granular RBAC permissions (`module:resource:action`) for each role.
+            {tr('Thiết lập chi tiết quyền truy cập theo từng module và chức năng.', 'Configure granular RBAC permissions for each role.')}
           </p>
         </div>
 
@@ -104,7 +106,7 @@ export function RolesPage() {
             onClick={() => setConfirmOpen(true)}
           >
             <Save className="h-3.5 w-3.5" strokeWidth={1.7} />
-            Save Permissions
+            {tr('Lưu phân quyền', 'Save Permissions')}
           </Button>
         </PermissionGate>
       </div>

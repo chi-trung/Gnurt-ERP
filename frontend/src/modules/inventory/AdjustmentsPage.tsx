@@ -11,8 +11,10 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function AdjustmentsPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -132,17 +134,17 @@ export function AdjustmentsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Stock Adjustments
+            {tr('Kiểm kê & điều chỉnh kho', 'Stock Adjustments')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Reconcile physical counts. Surplus posts DR 1200 / CR 5030; Shortage posts DR 5020 / CR 1200.
+            {tr('Đối chiếu số lượng thực tế với hệ thống và tự động hạch toán chênh lệch thừa/thiếu.', 'Reconcile physical counts and post variance gain/loss entries.')}
           </p>
         </div>
 
         <PermissionGate permission="inventory:adjustment:write">
           <Button variant="primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            New Adjustment
+            {tr('Tạo phiếu điều chỉnh', 'New Adjustment')}
           </Button>
         </PermissionGate>
       </div>
@@ -156,7 +158,7 @@ export function AdjustmentsPage() {
             ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() }
             : null
         }
-        emptyTitle="No adjustments found. Connect Inventory API (#24)."
+        emptyTitle={tr('Chưa có phiếu điều chỉnh nào.', 'No adjustments found.')}
         pagination={{
           page,
           size,

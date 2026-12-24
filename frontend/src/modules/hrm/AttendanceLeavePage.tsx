@@ -12,8 +12,10 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function AttendanceLeavePage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -75,9 +77,11 @@ export function AttendanceLeavePage() {
   return (
     <div className="min-w-0 space-y-4">
       <div className="border-b border-border pb-3">
-        <h1 className="text-[20px] font-semibold tracking-tight text-ink">Attendance & Leave Requests</h1>
+        <h1 className="text-[20px] font-semibold tracking-tight text-ink">
+          {tr('Chấm công & đơn nghỉ phép', 'Attendance & Leave Requests')}
+        </h1>
         <p className="mt-0.5 text-[13px] text-ink-secondary">
-          Approved unpaid leave days automatically deduct during monthly Payroll Run generation.
+          {tr('Ngày nghỉ không lương đã duyệt sẽ tự động khấu trừ khi lập bảng lương tháng.', 'Approved unpaid leave days automatically deduct during monthly Payroll Run generation.')}
         </p>
       </div>
 
@@ -102,7 +106,7 @@ export function AttendanceLeavePage() {
         columns={columns}
         loading={query.isLoading}
         error={parsedError ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() } : null}
-        emptyTitle="No leave requests loaded. Connect HRM API (#15)."
+        emptyTitle={tr('Chưa có đơn nghỉ phép nào.', 'No leave requests loaded.')}
         enableRowSelection
         rowSelection={rowSelection}
         onRowSelectionChange={setRowSelection}
