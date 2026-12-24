@@ -1,5 +1,5 @@
-name: Feature / Task
-description: Propose or track a new feature, endpoint, migration, or UI screen for gnurt-erp.
+name: User Story / Task
+description: Track a feature, endpoint, migration, or UI screen in professional Agile User Story format.
 title: "feat(scope): "
 labels: ["type:feat"]
 body:
@@ -33,25 +33,36 @@ body:
     validations:
       required: true
   - type: textarea
-    id: summary
+    id: user_story
     attributes:
-      label: Goal & Business Flow
-      description: Briefly explain what this task delivers and reference the relevant doc section (e.g. docs/02-business-flows.md#25).
+      label: User Story
+      description: Write from the perspective of a real ERP role or developer.
+      placeholder: |
+        **As a** <role / user>,
+        **I want to** <perform action / achieve goal>,
+        **So that** <business value / outcome>.
     validations:
       required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Business Context & Spec Reference
+      description: Link relevant doc section (e.g. docs/02-business-flows.md#25) and brief rules.
+    validations:
+      required: false
   - type: textarea
     id: acceptance
     attributes:
-      label: Acceptance Criteria
+      label: Acceptance Criteria (Given / When / Then)
       value: |
-        - [ ] Happy path implemented
-        - [ ] RBAC permission enforced (backend + UI)
-        - [ ] State transition & confirmation dialog handled (if applicable)
-        - [ ] Automated tests added
+        - **Given** ... **When** ... **Then** ...
+        - [ ] RBAC permission enforced on backend (`@PreAuthorize`) and UI (`<PermissionGate>`)
+        - [ ] Confirmation dialog (+ reason where required) implemented for critical actions
+        - [ ] Automated tests cover happy path & edge cases
     validations:
       required: true
   - type: textarea
-    id: edge_cases
+    id: technical_notes
     attributes:
-      label: Invariants / Edge Cases
-      description: Concurrency, negative stock, rounding, empty state, bulk selection limits, layout width, etc.
+      label: Technical Notes / Invariants
+      description: Flyway migration, locking, BigDecimal rules, bulk action limits, layout breakpoints (1024/1280/1440/1920).
