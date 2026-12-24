@@ -1,6 +1,7 @@
-# 07 — Git, GitHub Issues & PR Workflow (`gnurt-erp`)
+# 07 — Git, GitHub Issues & PR/MR Workflow (`gnurt-erp`)
 
-We manage all tasks, bugs, and milestones directly in **GitHub Issues & Pull Requests** (no Jira).
+We manage all tasks, bugs, and milestones directly in **GitHub Issues & Pull Requests** (no Jira).  
+Branch, PR title, and PR body conventions follow the **FSoft / `course-qa-agent` standard**, adapted to use **GitHub Issue numbers `(#N)`** instead of Jira keys.
 
 ---
 
@@ -12,33 +13,29 @@ We manage all tasks, bugs, and milestones directly in **GitHub Issues & Pull Req
 
 ### Branch Name Format
 ```text
-<type>/<issue-number>-<short-kebab-description>
+<category>/<Kind>_<PascalCaseSummary>
 ```
-- **Regex rule:** `^(feat|fix|refactor|perf|test|docs|chore|style|ci|hotfix)\/[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$`
-- **Strict rules:**
-  - Lowercase ASCII only, words separated by hyphens (`-`).
-  - No spaces, underscores (`_`), Vietnamese accents, slashes inside description, or uppercase letters.
-  - Keep `<short-kebab-description>` concise (`2–5 words`, max ~40 chars).
-  - Every working branch MUST include its GitHub Issue number.
-  - One branch = one Issue = one PR/MR.
-
-| Good Branch Name | Bad Branch Name | Why Bad? |
+| Category & Kind | When to Use | Example |
 | --- | --- | --- |
-| `feat/3-react-enterprise-shell` | `feature/ui` | Missing issue number & vague |
-| `feat/11-sales-order-reservation` | `feat/11_SalesOrder` | Underscore + uppercase |
-| `fix/27-mac-rounding-scale` | `fix-bug` | Missing type slash & issue number |
-| `chore/1-docker-compose-infra` | `trung/setup-docker` | Uses username instead of type + issue |
-| `hotfix/45-block-negative-stock` | `hotfix/fix khan cap` | Spaces, non-standard wording |
+| `features/Implementation_<Name>` | New feature, API, migration, UI screen, refactor, chore | `features/Implementation_ReactEnterpriseShell` |
+| `features/Design_<Name>` | API/UI/Architecture design docs (parallel to impl branch) | `features/Design_SalesOrderReservationApi` |
+| `hotfix/Bug_<Name>` | Bug fixes and urgent patches | `hotfix/Bug_MacRoundingScale` |
+
+- **Regex rule:** `^(features\/(Implementation|Design)|hotfix\/Bug)_[A-Z][A-Za-z0-9]+$`
+- **Strict rules:**
+  - ASCII only, PascalCase after `_`, no spaces, no Vietnamese accents, no hyphens inside `<Name>`.
+  - Keep `<Name>` concise (`2–5 words`, max ~40 chars).
+  - One branch = one Issue = one PR/MR.
 
 ### Standard Lifecycle Flow
 ```text
 GitHub Issue (#N)
   → git checkout main && git pull
-  → git checkout -b <type>/<N>-<slug>
+  → git checkout -b <category>/<Kind>_<PascalCaseSummary>
   → Commit(s) with Conventional Commits + (#N)
   → git push -u origin <branch>
-  → Open PR/MR (exact title format + "Closes #N")
-  → CI green + Review checklist verified
+  → Open PR/MR (exact [<Tag>] <type>(<scope>): ... (#N) title + full DoD body)
+  → CI green + Review Checklist verified
   → Squash and Merge → Delete remote & local branch
 ```
 
@@ -56,33 +53,58 @@ Format:
 ```
 
 ### Allowed Types
-| Type | When to Use |
-| --- | --- |
-| `feat` | New business capability, API endpoint, DB migration, or UI screen |
-| `fix` | Bug fix (wrong math, broken layout, race condition, auth error) |
-| `refactor` | Structural change without changing external behavior |
-| `perf` | Query/index optimization, render optimization |
-| `test` | Adding or updating unit/integration/concurrency tests |
-| `docs` | Documentation (`docs/`, `README.md`, `AGENTS.md`) |
-| `chore` | Build scripts, dependencies, CI, Docker, formatting |
-| `style` | CSS/token/formatting changes with zero logic impact |
-| `ci` | GitHub Actions workflows |
+| Type | PR Tag | When to Use |
+| --- | --- | --- |
+| `feat` | `[Feature]` | New business capability, API endpoint, DB migration, or UI screen |
+| `fix` | `[Fix]` | Bug fix (wrong math, broken layout, race condition, auth error) |
+| `refactor` | `[Refactor]` | Structural change without changing external behavior |
+| `perf` | `[Refactor]` / `[Feature]` | Query/index optimization, render optimization |
+| `test` | `[Test]` | Adding or updating unit/integration/concurrency tests |
+| `docs` | `[Docs]` | Documentation (`docs/`, `README.md`, `AGENTS.md`) |
+| `chore` | `[Chore]` | Build scripts, dependencies, Docker, formatting |
+| `style` | `[Refactor]` | CSS/token/formatting changes with zero logic impact |
+| `ci` | `[Build]` / `[Chore]` | GitHub Actions workflows, Dockerfiles, deployment specs |
 
 ### Allowed Scopes
-- Backend modules: `identity`, `masterdata`, `inventory`, `purchasing`, `sales`, `accounting`, `hrm`, `reporting`, `shared`, `db`
+- Backend modules: `identity`, `masterdata`, `inventory`, `purchasing`, `sales`, `accounting`, `hrm`, `reporting`, `shared`, `db`, `migrations`
 - Frontend: `ui`, `layout`, `auth-ui`, `table`, `forms` (or module name like `sales-ui`, `purchasing-ui`)
-- Repo/Infra: `infra`, `ci`, `docs`, `deps`
-
-### Good vs Bad Examples
-- Good: `feat(sales): reserve stock on sales order approval (#18)`
-- Good: `fix(inventory): lock stock_balances in sorted order to prevent deadlock (#34)`
-- Good: `feat(sales-ui): add bulk approval confirmation modal on SO list (#41)`
-- Good: `chore(db): add V4 purchasing migration for po and grn tables (#15)`
-- Bad: `update code`, `fix bug`, `done phase 2`, `wip`
+- Repo/Infra: `infra`, `ci`, `docs`, `deps`, `brand`
 
 ---
 
-## 3. GitHub Issues Convention
+## 3. PR / MR Title Format (Mandatory)
+```text
+[<Tag>] <type>(<scope>): <imperative summary> (#<issue-number>)
+```
+- **Regex rule:** `^\[(Feature|Fix|Refactor|Docs|Test|Chore|Build)\] (feat|fix|refactor|perf|test|docs|chore|style|ci)\([a-z0-9-]+\)!?: [a-z0-9].+ \(#[0-9]+\)$`
+- **Allowed `<Tag>`:** `[Feature]`, `[Fix]`, `[Refactor]`, `[Docs]`, `[Test]`, `[Chore]`, `[Build]`
+- **Rules:**
+  - Start `<imperative summary>` with a lowercase verb (`add`, `build`, `implement`, `fix`, `prevent`, `remove`, `scope`).
+  - No trailing period (`.`).
+  - Always end with `(#<issue-number>)` matching the linked GitHub Issue.
+
+| Good PR / MR Title | Bad PR / MR Title |
+| --- | --- |
+| `[Feature] feat(layout): scaffold react enterprise shell (#3)` | `Setup frontend` |
+| `[Fix] fix(inventory): lock stock balances in sorted order (#7)` | `fix bug #7` |
+| `[Refactor] refactor(ui): remove unused components (#19)` | `[Refactor] Removed dead code.` |
+| `[Chore] chore(infra): provision local docker-compose stack (#1)` | `Update docker-compose.yml` |
+
+---
+
+## 4. PR / MR Body Structure (Mandatory)
+Every PR/MR uses `.github/pull_request_template.md` with these exact 5 sections separated by `---`:
+1. **`**Definition of Done**`** — checklist of completion, lint, tests, secrets, docs, CI, review.
+2. **`**Review Checklist**`** — issue link, PR title convention, Modular Monolith/SOLID, error handling, API consistency, clean git history, no dead code, no regression/layout breakage.
+3. **`**Test Coverage**`** — exact unit/integration test command + result counts, and manual verification results (including viewport checks for UI PRs).
+4. **`**Change Description**`** — `Design:` link (or `N/A`) + structured bullet summary of changes.
+5. **`**Related Tasks / Issues**`** — `Closes #<issue-number>` (or `Refs #<issue-number>` for partial work).
+
+**Merge Method:** **Squash and Merge** → delete merged branch immediately.
+
+---
+
+## 5. GitHub Issues Convention
 
 ### Milestones (map 1-to-1 with `docs/06-roadmap.md`)
 - `Phase 0: Bootstrap & Infra`
@@ -98,39 +120,3 @@ Format:
 - **Area:** `area:backend`, `area:frontend`, `area:db`, `area:infra`
 - **Priority:** `prio:p0-critical`, `prio:p1-high`, `prio:p2-normal`
 - **Status:** `status:blocked`, `status:needs-review`
-
-### Linking Rule
-- Every PR MUST link an issue in the description using `Closes #<id>` (or `Refs #<id>` for partial work).
-- Every commit belonging to an issue includes `(#<id>)` at the end of the subject line.
-
----
-
-## 4. Pull Request / Merge Request (PR/MR) Rules
-
-### PR / MR Title Format (Mandatory)
-```text
-<type>(<scope>): <imperative summary> (#<issue-number>)
-```
-- **Regex rule:** `^(feat|fix|refactor|perf|test|docs|chore|style|ci|hotfix)\([a-z0-9-]+\)!?: [a-z0-9].+ \(#[0-9]+\)$`
-- **Rules:**
-  - Start `<imperative summary>` with a lowercase verb (`add`, `build`, `implement`, `fix`, `prevent`, `enforce`, `configure`).
-  - No trailing period (`.`).
-  - Keep title ≤ 72 characters (excluding `(#N)` if tight).
-  - Always end with `(#<issue-number>)` matching the linked issue.
-  - Use `!` before `:` only for breaking API/schema changes (e.g., `feat(sales)!: rename order status enum (#52)`).
-
-| Good PR / MR Title | Bad PR / MR Title | Why Bad? |
-| --- | --- | --- |
-| `feat(layout): scaffold react enterprise shell (#3)` | `Setup frontend` | No type, scope, or issue key |
-| `feat(inventory): add moving average cost engine (#7)` | `feat(inv): Added MAC.` | Invalid scope, past tense, trailing period, no key |
-| `fix(sales): prevent negative stock on delivery (#12)` | `Fix bug #12` | Missing conventional format & scope |
-| `chore(infra): configure docker-compose services (#1)` | `Update docker-compose.yml` | Describes file instead of intent |
-
-### PR / MR Hygiene & Merge Rules
-- **Description MUST include** `Closes #<issue-number>` (or `Refs #<issue-number>` for partial stacked work) using `.github/pull_request_template.md`.
-- **Keep PRs focused:** One vertical slice or one logical issue per PR (avoid giant 80-file PRs).
-- **FE/BE Contract Sync:** If a PR changes any endpoint, DTO field, or error code, update `docs/04-api-conventions.md` in the same PR.
-- **Required Checks before Merge:**
-  - Backend: `./mvnw test` passes + Flyway runs cleanly on empty DB.
-  - Frontend: typecheck + build pass + no horizontal overflow / broken layout at `1024px`, `1280px`, `1440px`, and `1920px`.
-- **Merge Method:** **Squash and Merge** (the PR title becomes the final commit on `main`!) → delete merged branch immediately.
