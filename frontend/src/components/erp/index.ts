@@ -12,3 +12,5 @@ export {
   type DataTablePagination,
 } from './DataTable'
 export { DocumentStepper } from './DocumentStepper'
+export { SlideOverDrawer } from './SlideOverDrawer'
+export { CommandPalette } from './CommandPalette'
