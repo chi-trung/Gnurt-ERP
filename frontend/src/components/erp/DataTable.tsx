@@ -10,7 +10,7 @@ import {
 import { useState, type ReactNode } from 'react'
 import { Info, ArrowDown, ArrowUp, ArrowUpDown, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { UI_TEXT } from '@/i18n/messages'
+import { translateHeader, UI_TEXT } from '@/i18n/messages'
 import { useLocaleStore } from '@/stores/localeStore'
 import { cn } from '@/lib/utils'
 
@@ -176,10 +176,12 @@ export function DataTable<TData extends { id: string }>({
                       >
                         {header.isPlaceholder
                           ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext(),
-                            )}
+                          : typeof header.column.columnDef.header === 'string'
+                            ? translateHeader(header.column.columnDef.header, locale)
+                            : flexRender(
+                                header.column.columnDef.header,
+                                header.getContext(),
+                              )}
                         {canSort &&
                           (sorted === 'asc' ? (
                             <ArrowUp className="h-3 w-3 text-brand" strokeWidth={1.8} />
