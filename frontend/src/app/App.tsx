@@ -5,6 +5,11 @@ import { AuditLogsPage } from '@/modules/admin/AuditLogsPage'
 import { RolesPage } from '@/modules/admin/RolesPage'
 import { UsersPage } from '@/modules/admin/UsersPage'
 import { LoginPage } from '@/modules/auth/LoginPage'
+import { AccountsPage } from '@/modules/masterdata/AccountsPage'
+import { PartnersPage } from '@/modules/masterdata/PartnersPage'
+import { ProductsPage } from '@/modules/masterdata/ProductsPage'
+import { SettingsPage } from '@/modules/masterdata/SettingsPage'
+import { WarehousesPage } from '@/modules/masterdata/WarehousesPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
 import { PrimitivesPreviewPage } from '@/pages/PrimitivesPreviewPage'
 
@@ -87,16 +92,12 @@ export function App() {
                 />
               }
             />
-            <Route
-              path="/masterdata/*"
-              element={
-                <PlaceholderPage
-                  title="Master Data"
-                  description="Products, Customers, Suppliers, Warehouses, Categories, Taxes, and Chart of Accounts."
-                  issueRef="Issue #23"
-                />
-              }
-            />
+            <Route path="/masterdata/products" element={<ProductsPage />} />
+            <Route path="/masterdata/partners" element={<PartnersPage />} />
+            <Route path="/masterdata/warehouses" element={<WarehousesPage />} />
+            <Route path="/masterdata/settings" element={<SettingsPage />} />
+            <Route path="/masterdata/accounts" element={<AccountsPage />} />
+            <Route path="/masterdata/*" element={<Navigate to="/masterdata/products" replace />} />
             <Route path="/admin/users" element={<UsersPage />} />
             <Route path="/admin/roles" element={<RolesPage />} />
             <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
