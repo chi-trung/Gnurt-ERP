@@ -27,4 +27,10 @@ public interface IdentityFacade {
     DepartmentResponse createDepartment(CreateDepartmentRequest request);
 
     DepartmentResponse updateDepartment(UUID id, UpdateDepartmentRequest request);
+
+    /** Branch lookup by id (used by documents that record a branch reference). */
+    java.util.Optional<BranchResponse> findBranch(UUID id);
+
+    /** Full name of a user (requester/approver display on cross-module documents). */
+    java.util.Optional<String> findUserFullName(UUID userId);
 }

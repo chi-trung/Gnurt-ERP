@@ -1,6 +1,7 @@
 package com.gnurt.erp.modules.masterdata.application;
 
 import com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.AccountInfo;
+import com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.SupplierInfo;
 import com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.ProductInfo;
 import com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.WarehouseInfo;
 import com.gnurt.erp.modules.masterdata.api.MasterDataFacade;
@@ -10,6 +11,7 @@ import com.gnurt.erp.modules.masterdata.domain.Account;
 import com.gnurt.erp.modules.masterdata.domain.Warehouse;
 import com.gnurt.erp.modules.masterdata.infrastructure.AccountRepository;
 import com.gnurt.erp.modules.masterdata.infrastructure.ProductRepository;
+import com.gnurt.erp.modules.masterdata.infrastructure.SupplierRepository;
 import com.gnurt.erp.modules.masterdata.infrastructure.UomRepository;
 import com.gnurt.erp.modules.masterdata.infrastructure.WarehouseRepository;
 import org.springframework.stereotype.Service;
@@ -31,15 +33,37 @@ public class MasterDataFacadeService implements MasterDataFacade {
     private final UomRepository uomRepository;
     private final WarehouseRepository warehouseRepository;
     private final AccountRepository accountRepository;
+    private final SupplierRepository supplierRepository;
 
     public MasterDataFacadeService(ProductRepository productRepository,
                                    UomRepository uomRepository,
                                    WarehouseRepository warehouseRepository,
-                                   AccountRepository accountRepository) {
+                                   AccountRepository accountRepository,
+                                   SupplierRepository supplierRepository) {
         this.productRepository = productRepository;
         this.uomRepository = uomRepository;
         this.warehouseRepository = warehouseRepository;
         this.accountRepository = accountRepository;
+        this.supplierRepository = supplierRepository;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<SupplierInfo> findSupplier(UUID supplierId) {
+        return supplierRepository.findById(supplierId).map(supplier -> new SupplierInfo(
+                supplier.getId(), supplier.getCode(), supplier.getName(), supplier.isActive()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, SupplierInfo> findSuppliers(Collection<UUID> supplierIds) {
+        if (supplierIds == null || supplierIds.isEmpty()) {
+            return Map.of();
+        }
+        return supplierRepository.findAllById(supplierIds).stream()
+                .map(supplier -> new SupplierInfo(supplier.getId(), supplier.getCode(), supplier.getName(),
+                        supplier.isActive()))
+                .collect(Collectors.toMap(SupplierInfo::id, Function.identity(), (a, b) -> a, LinkedHashMap::new));
     }
 
     @Override
