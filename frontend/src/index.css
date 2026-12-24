@@ -5,9 +5,9 @@
  * Rich dark-slate sidebar + crisp cool canvas + Be Vietnam Pro + subtle tonal accents
  */
 @theme {
-  /* Fonts: crisp Inter for Windows/macOS UI + JetBrains Mono for codes */
+  /* Clean, neutral Inter font — normal oval zero (no slashed zero!) */
   --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* Cool Tinted Canvas & Crisp Surfaces */
   --color-canvas: #eef2f6;

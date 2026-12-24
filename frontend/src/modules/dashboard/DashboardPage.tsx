@@ -102,9 +102,9 @@ interface WorkflowLane {
 }
 
 const WAREHOUSE_META = [
-  { code: 'WH-HCM-01', nameVi: 'Kho tổng Tân Bình', nameEn: 'Tan Binh Main', branch: 'BR-HCM', bar: 'bg-[#1d4e89]' },
-  { code: 'WH-HCM-02', nameVi: 'Kho phụ Quận 7', nameEn: 'District 7', branch: 'BR-HCM', bar: 'bg-[#0f766e]' },
-  { code: 'WH-HN-01', nameVi: 'Kho Cầu Giấy', nameEn: 'Cau Giay', branch: 'BR-HN', bar: 'bg-[#15803d]' },
+  { code: 'WH-HCM-01', nameVi: 'Kho tổng Tân Bình', nameEn: 'Tan Binh Main', branchVi: 'TP.HCM', branchEn: 'HCMC', bar: 'bg-[#1d4e89]' },
+  { code: 'WH-HCM-02', nameVi: 'Kho phụ Quận 7', nameEn: 'District 7', branchVi: 'TP.HCM', branchEn: 'HCMC', bar: 'bg-[#0f766e]' },
+  { code: 'WH-HN-01', nameVi: 'Kho Cầu Giấy', nameEn: 'Cau Giay', branchVi: 'Hà Nội', branchEn: 'Hanoi', bar: 'bg-[#15803d]' },
 ]
 
 export function DashboardPage() {
@@ -138,58 +138,58 @@ export function DashboardPage() {
 
   const workflows: WorkflowLane[] = [
     {
-      title: isVi ? 'Mua hàng · P2P' : 'Purchasing · P2P',
+      title: isVi ? 'Quy trình mua hàng' : 'Purchasing Flow',
       headerIcon: ShoppingCart,
       activeStep: p2pActive,
       accentHex: 'bg-[#1d4e89]',
       accentBg: 'bg-[#1d4e89]',
       accentText: 'text-[#1d4e89]',
-      accentSoft: 'bg-[#eaf2fb]',
-      accentBorder: 'border-[#bfd7f2]',
+      accentSoft: 'bg-[#f0f6fc]',
+      accentBorder: 'border-[#c8ddf5]',
       steps: [
-        { num: '01', label: isVi ? 'Yêu cầu mua (PR)' : 'Requisition (PR)', icon: ClipboardList, to: '/purchasing/requisitions' },
-        { num: '02', label: isVi ? 'Đơn mua hàng (PO)' : 'Purchase Order', icon: ShoppingCart, to: '/purchasing/orders' },
-        { num: '03', label: isVi ? 'Nhập kho (GRN)' : 'Goods Receipt', icon: PackageCheck, to: '/inventory/grns' },
-        { num: '04', label: isVi ? 'Hóa đơn NCC' : 'Supplier Bill', icon: Receipt, to: '/purchasing/bills' },
+        { num: '1', label: isVi ? 'Yêu cầu mua hàng' : 'Purchase Requisition', icon: ClipboardList, to: '/purchasing/requisitions' },
+        { num: '2', label: isVi ? 'Đơn đặt mua hàng' : 'Purchase Order', icon: ShoppingCart, to: '/purchasing/orders' },
+        { num: '3', label: isVi ? 'Phiếu nhập kho' : 'Goods Receipt', icon: PackageCheck, to: '/inventory/grns' },
+        { num: '4', label: isVi ? 'Hóa đơn nhà cung cấp' : 'Supplier Bill', icon: Receipt, to: '/purchasing/bills' },
       ],
     },
     {
-      title: isVi ? 'Bán hàng · O2C' : 'Sales · O2C',
+      title: isVi ? 'Quy trình bán hàng' : 'Sales Flow',
       headerIcon: Store,
       activeStep: o2cActive,
       accentHex: 'bg-[#15803d]',
       accentBg: 'bg-[#15803d]',
       accentText: 'text-[#15803d]',
-      accentSoft: 'bg-[#eaf6ef]',
-      accentBorder: 'border-[#b9e1c9]',
+      accentSoft: 'bg-[#f1f9f4]',
+      accentBorder: 'border-[#c4e6d1]',
       steps: [
-        { num: '01', label: isVi ? 'Báo giá (QT)' : 'Quotation (QT)', icon: FileText, to: '/sales/quotations' },
-        { num: '02', label: isVi ? 'Đơn bán hàng (SO)' : 'Sales Order (SO)', icon: Store, to: '/sales/orders' },
-        { num: '03', label: isVi ? 'Xuất kho (DO)' : 'Delivery Order', icon: Truck, to: '/sales/deliveries' },
-        { num: '04', label: isVi ? 'Hóa đơn bán' : 'Sales Invoice', icon: Receipt, to: '/sales/invoices' },
+        { num: '1', label: isVi ? 'Báo giá khách hàng' : 'Sales Quotation', icon: FileText, to: '/sales/quotations' },
+        { num: '2', label: isVi ? 'Đơn đặt bán hàng' : 'Sales Order', icon: Store, to: '/sales/orders' },
+        { num: '3', label: isVi ? 'Phiếu xuất kho' : 'Delivery Order', icon: Truck, to: '/sales/deliveries' },
+        { num: '4', label: isVi ? 'Hóa đơn bán hàng' : 'Sales Invoice', icon: Receipt, to: '/sales/invoices' },
       ],
     },
     {
-      title: isVi ? 'Kế toán · GL' : 'Accounting · GL',
+      title: isVi ? 'Kế toán & báo cáo' : 'Accounting & Reports',
       headerIcon: BookOpen,
       activeStep: glActive,
       accentHex: 'bg-[#0f766e]',
       accentBg: 'bg-[#0f766e]',
       accentText: 'text-[#0f766e]',
-      accentSoft: 'bg-[#e8f5f3]',
-      accentBorder: 'border-[#b8dfda]',
+      accentSoft: 'bg-[#f0f9f7]',
+      accentBorder: 'border-[#c2e4de]',
       steps: [
-        { num: '01', label: isVi ? 'Thu / Chi công nợ' : 'Payments', icon: CreditCard, to: '/accounting/payments' },
-        { num: '02', label: isVi ? 'Bút toán Nợ/Có' : 'Journal Entries', icon: BookOpen, to: '/accounting/journals' },
-        { num: '03', label: isVi ? 'Khóa kỳ kế toán' : 'Fiscal Periods', icon: CalendarClock, to: '/accounting/periods' },
-        { num: '04', label: isVi ? 'Báo cáo tài chính' : 'Reports', icon: FileSpreadsheet, to: '/accounting/reports' },
+        { num: '1', label: isVi ? 'Phiếu thu / chi công nợ' : 'Payments & Receipts', icon: CreditCard, to: '/accounting/payments' },
+        { num: '2', label: isVi ? 'Bút toán Nợ / Có' : 'Journal Entries', icon: BookOpen, to: '/accounting/journals' },
+        { num: '3', label: isVi ? 'Khóa kỳ kế toán' : 'Fiscal Periods', icon: CalendarClock, to: '/accounting/periods' },
+        { num: '4', label: isVi ? 'Báo cáo tài chính' : 'Financial Reports', icon: FileSpreadsheet, to: '/accounting/reports' },
       ],
     },
   ]
 
   const quickActions = [
-    { label: isVi ? 'Tạo đơn mua (PO)' : 'New Purchase Order', to: '/purchasing/orders/new', icon: Plus, color: 'bg-[#eaf2fb] text-[#1d4e89]' },
-    { label: isVi ? 'Mở đơn bán (SO)' : 'Sales Orders', to: '/sales/orders', icon: Store, color: 'bg-[#eaf6ef] text-[#15803d]' },
+    { label: isVi ? 'Tạo đơn đặt mua mới' : 'New Purchase Order', to: '/purchasing/orders/new', icon: Plus, color: 'bg-[#eaf2fb] text-[#1d4e89]' },
+    { label: isVi ? 'Xem đơn đặt bán hàng' : 'Sales Orders', to: '/sales/orders', icon: Store, color: 'bg-[#eaf6ef] text-[#15803d]' },
     { label: isVi ? 'Hộp thư phê duyệt' : 'Approvals Inbox', to: '/approvals', icon: ClipboardCheck, color: 'bg-[#eef3fd] text-[#1d4ed8]' },
     { label: isVi ? 'Báo cáo tài chính' : 'Financial Reports', to: '/accounting/reports', icon: BarChart3, color: 'bg-[#e8f5f3] text-[#0f766e]' },
   ]
@@ -287,20 +287,20 @@ export function DashboardPage() {
                         key={step.to}
                         to={step.to}
                         className={cn(
-                          'group relative flex items-center gap-3 rounded-[5px] px-2.5 py-2.5 transition-all',
+                          'group relative flex items-center gap-3 rounded-[6px] border px-2.5 py-2.5 transition-all',
                           isCurrent
-                            ? cn(lane.accentSoft, 'ring-1 ring-inset', lane.accentBorder)
+                            ? cn(lane.accentSoft, lane.accentBorder)
                             : isDone
-                              ? 'hover:bg-surface-muted'
-                              : 'opacity-55 hover:bg-surface-muted/70 hover:opacity-100',
+                              ? 'border-transparent hover:bg-surface-muted'
+                              : 'border-transparent opacity-55 hover:bg-surface-muted/70 hover:opacity-100',
                         )}
                       >
                         <div className="relative flex w-7 shrink-0 flex-col items-center">
                           <span
                             className={cn(
-                              'relative z-10 flex h-7 w-7 items-center justify-center rounded-[5px] font-mono text-[11px] font-semibold tabular-nums transition-colors',
+                              'relative z-10 flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-medium tabular-nums transition-colors',
                               isDone && cn(lane.accentBg, 'text-white'),
-                              isCurrent && cn(lane.accentBg, 'text-white shadow-[0_0_0_3px_rgba(29,78,137,0.12)]'),
+                              isCurrent && cn(lane.accentBg, 'text-white'),
                               !isDone && !isCurrent && 'border border-border-strong bg-surface text-ink-muted',
                             )}
                           >
@@ -413,8 +413,10 @@ export function DashboardPage() {
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[12px] font-semibold text-ink">{wh.code}</span>
-                        <span className="rounded-[2px] border border-border px-1 font-mono text-[10px] text-ink-muted">{wh.branch}</span>
+                        <span className="text-[12.5px] font-medium text-ink">{wh.code}</span>
+                        <span className="rounded-[3px] border border-border bg-surface-muted px-1.5 py-0.5 text-[10.5px] font-medium text-ink-secondary">
+                          {isVi ? wh.branchVi : wh.branchEn}
+                        </span>
                       </div>
                       <div className="truncate text-[12px] text-ink-secondary">
                         {isVi ? wh.nameVi : wh.nameEn}
