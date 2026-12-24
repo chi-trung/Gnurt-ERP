@@ -19,6 +19,11 @@ import { PurchaseOrderFormPage } from '@/modules/purchasing/PurchaseOrderFormPag
 import { PurchaseOrdersPage } from '@/modules/purchasing/PurchaseOrdersPage'
 import { RequisitionsPage } from '@/modules/purchasing/RequisitionsPage'
 import { SupplierBillsPage } from '@/modules/purchasing/SupplierBillsPage'
+import { DeliveryOrdersPage } from '@/modules/sales/DeliveryOrdersPage'
+import { QuotationsPage } from '@/modules/sales/QuotationsPage'
+import { SalesInvoicesPage } from '@/modules/sales/SalesInvoicesPage'
+import { SalesOrdersPage } from '@/modules/sales/SalesOrdersPage'
+import { SalesReturnsPage } from '@/modules/sales/SalesReturnsPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
 import { PrimitivesPreviewPage } from '@/pages/PrimitivesPreviewPage'
 
@@ -56,16 +61,12 @@ export function App() {
             <Route path="/purchasing/orders/:id" element={<PurchaseOrderFormPage />} />
             <Route path="/purchasing/bills" element={<SupplierBillsPage />} />
             <Route path="/purchasing/*" element={<Navigate to="/purchasing/orders" replace />} />
-            <Route
-              path="/sales/*"
-              element={
-                <PlaceholderPage
-                  title="Sales (Order-to-Cash)"
-                  description="Quotations, Sales Orders, Delivery Orders, Invoices, and Sales Returns."
-                  issueRef="Issue #13"
-                />
-              }
-            />
+            <Route path="/sales/quotations" element={<QuotationsPage />} />
+            <Route path="/sales/orders" element={<SalesOrdersPage />} />
+            <Route path="/sales/deliveries" element={<DeliveryOrdersPage />} />
+            <Route path="/sales/invoices" element={<SalesInvoicesPage />} />
+            <Route path="/sales/returns" element={<SalesReturnsPage />} />
+            <Route path="/sales/*" element={<Navigate to="/sales/orders" replace />} />
             <Route path="/inventory/balances" element={<StockBalancesPage />} />
             <Route path="/inventory/ledger" element={<StockLedgerPage />} />
             <Route path="/inventory/grns" element={<GrnsPage />} />
