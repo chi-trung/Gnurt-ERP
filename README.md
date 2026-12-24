@@ -1,5 +1,7 @@
 # gnurt-erp
 
+[![CI](https://github.com/chi-trung/Gnurt-ERP/actions/workflows/ci.yml/badge.svg)](https://github.com/chi-trung/Gnurt-ERP/actions/workflows/ci.yml)
+
 > Full-featured **Modular Monolith ERP** for a multi-warehouse commercial & distribution enterprise — built with **Java 21 + Spring Boot 3**, **React + TypeScript + shadcn/ui + Tailwind CSS**, **PostgreSQL**, and **Docker**.
 
 ## Why This Project Exists

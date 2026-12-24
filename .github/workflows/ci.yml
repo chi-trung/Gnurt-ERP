@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-conventions:
+    name: PR & Branch Conventions
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate branch name and PR title (course-qa-agent rules)
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          echo "Checking branch: $HEAD_REF"
+          BRANCH_RE='^(features/(Implementation|Design)|hotfix/Bug)_[A-Z][A-Za-z0-9]+$'
+          if ! [[ "$HEAD_REF" =~ $BRANCH_RE ]]; then
+            echo "::error::Branch '$HEAD_REF' does not match required format: features/Implementation_<PascalCase>, features/Design_<PascalCase>, or hotfix/Bug_<PascalCase>"
+            exit 1
+          fi
+
+          echo "Checking PR title: $PR_TITLE"
+          TITLE_RE='^\[(Feature|Fix|Refactor|Docs|Test|Chore|Build)\] (feat|fix|refactor|perf|test|docs|chore|style|ci)\([a-z0-9-]+\)!?: [a-z0-9].+ \(#[0-9]+\)$'
+          if ! [[ "$PR_TITLE" =~ $TITLE_RE ]]; then
+            echo "::error::PR title '$PR_TITLE' does not match required format: [<Tag>] <type>(<scope>): <imperative summary> (#<issue>)"
+            exit 1
+          fi
+
+          echo "Branch and PR title conventions passed."
+
+  backend-ci:
+    name: Backend Tests (Java 21 + Testcontainers)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Skip if backend not present
+        id: check
+        run: |
+          if [ -f "mvnw" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Java 21 (Temurin)
+        if: steps.check.outputs.exists == 'true'
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+
+      - name: Ensure mvnw is executable
+        if: steps.check.outputs.exists == 'true'
+        run: chmod +x mvnw
+
+      - name: Run Maven tests
+        if: steps.check.outputs.exists == 'true'
+        run: ./mvnw -B -ntp test
+
+  frontend-ci:
+    name: Frontend Typecheck, Tests & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Skip if frontend not present
+        id: check
+        run: |
+          if [ -f "package.json" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node.js 22
+        if: steps.check.outputs.exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        if: steps.check.outputs.exists == 'true'
+        run: npm ci
+
+      - name: Typecheck
+        if: steps.check.outputs.exists == 'true'
+        run: npm run typecheck
+
+      - name: Run unit tests
+        if: steps.check.outputs.exists == 'true'
+        run: npm test --if-present
+
+      - name: Build production bundle
+        if: steps.check.outputs.exists == 'true'
+        run: npm run build
