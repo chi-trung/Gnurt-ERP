@@ -60,4 +60,19 @@ public class Department extends AuditableEntity {
     public boolean isActive() {
         return active;
     }
+
+    public void update(Branch branch, String name, UUID managerId, Boolean active) {
+        if (branch != null) {
+            this.branch = branch;
+        }
+        if (name != null) {
+            this.name = name;
+        }
+        if (managerId != null) {
+            this.managerId = managerId;
+        }
+        if (active != null) {
+            this.active = active;
+        }
+    }
 }

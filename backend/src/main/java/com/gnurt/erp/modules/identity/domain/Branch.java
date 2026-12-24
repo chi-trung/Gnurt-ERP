@@ -55,4 +55,19 @@ public class Branch extends AuditableEntity {
     public boolean isActive() {
         return active;
     }
+
+    public void update(String name, String address, String phone, Boolean active) {
+        if (name != null) {
+            this.name = name;
+        }
+        if (address != null) {
+            this.address = address;
+        }
+        if (phone != null) {
+            this.phone = phone;
+        }
+        if (active != null) {
+            this.active = active;
+        }
+    }
 }
