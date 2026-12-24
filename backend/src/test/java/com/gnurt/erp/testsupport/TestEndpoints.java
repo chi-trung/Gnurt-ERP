@@ -6,6 +6,7 @@ import com.gnurt.erp.shared.web.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -43,6 +44,12 @@ public class TestEndpoints {
     @PostMapping("/validate")
     public ApiResponse<String> validate(@Valid @RequestBody SampleRequest request) {
         return ApiResponse.ok(request.sku());
+    }
+
+    @PostMapping("/approve-order")
+    @PreAuthorize("hasAuthority('sales:order:approve')")
+    public ApiResponse<String> approveOrder() {
+        return ApiResponse.ok("approved");
     }
 
     public record SampleRequest(

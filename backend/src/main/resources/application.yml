@@ -58,6 +58,18 @@ info:
     description: Gnurt Distribution Co., Ltd. - Modular Monolith ERP backend
     version: 0.1.0-SNAPSHOT
 
+app:
+  security:
+    jwt:
+      issuer: gnurt-erp
+      # HS256 signing key; MUST be overridden through JWT_SECRET in every real environment.
+      secret: ${JWT_SECRET:dev-only-secret-change-me-gnurt-erp-2026-0123456789}
+      access-token-ttl: 30m
+      refresh-token-ttl: 14d
+  seed:
+    # Idempotent Phase 1 seed (roles, permission matrix, demo accounts). Disable in production.
+    enabled: ${APP_SEED_ENABLED:true}
+
 springdoc:
   api-docs:
     path: /v3/api-docs
