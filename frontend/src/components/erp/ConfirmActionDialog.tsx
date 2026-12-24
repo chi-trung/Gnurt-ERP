@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { AlertTriangle, Info, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { useLocaleStore } from '@/stores/localeStore'
 import { cn } from '@/lib/utils'
 
 export interface ConfirmActionPayload {
@@ -34,21 +35,31 @@ export function ConfirmActionDialog({
   open,
   title,
   impactSummary,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   tone = 'primary',
   reasonRequired = false,
   reasonOptional = false,
-  reasonLabel = 'Reason',
-  reasonPlaceholder = 'Enter reason for audit log (min 5 characters)...',
+  reasonLabel,
+  reasonPlaceholder,
   minReasonLength = 5,
   typedConfirmValue,
   loading = false,
   onCancel,
   onConfirm,
 }: ConfirmActionDialogProps) {
+  const locale = useLocaleStore((s) => s.locale)
   const [reason, setReason] = useState('')
   const [typed, setTyped] = useState('')
+
+  const resolvedConfirm = confirmLabel ?? (locale === 'vi' ? 'Xác nhận' : 'Confirm')
+  const resolvedCancel = cancelLabel ?? (locale === 'vi' ? 'Hủy' : 'Cancel')
+  const resolvedReasonLabel = reasonLabel ?? (locale === 'vi' ? 'Lý do' : 'Reason')
+  const resolvedReasonPlaceholder =
+    reasonPlaceholder ??
+    (locale === 'vi'
+      ? 'Nhập lý do lưu nhật ký (tối thiểu 5 ký tự)...'
+      : 'Enter reason for audit log (min 5 characters)...')
 
   useEffect(() => {
     if (open) {
@@ -127,7 +138,7 @@ export function ConfirmActionDialog({
           {showReason && (
             <div className="space-y-1">
               <label className="block text-[12px] font-medium text-ink">
-                {reasonLabel}
+                {resolvedReasonLabel}
                 {reasonRequired && <span className="ml-0.5 text-status-danger">*</span>}
               </label>
               <textarea
@@ -135,7 +146,7 @@ export function ConfirmActionDialog({
                 value={reason}
                 disabled={loading}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder={reasonPlaceholder}
+                placeholder={resolvedReasonPlaceholder}
                 className="w-full resize-none rounded-[3px] border border-border-strong bg-surface px-2.5 py-2 text-[12.5px] text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand/30"
               />
               {reasonRequired && reason.length > 0 && !reasonValid && (
@@ -170,7 +181,7 @@ export function ConfirmActionDialog({
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 border-t border-border bg-canvas/60 px-4 py-2.5">
           <Button variant="secondary" disabled={loading} onClick={onCancel}>
-            {cancelLabel}
+            {resolvedCancel}
           </Button>
           <Button
             variant={tone === 'danger' ? 'danger' : 'primary'}
@@ -178,7 +189,7 @@ export function ConfirmActionDialog({
             disabled={!canSubmit}
             onClick={handleConfirm}
           >
-            {confirmLabel}
+            {resolvedConfirm}
           </Button>
         </div>
       </div>

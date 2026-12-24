@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { useLocaleStore } from '@/stores/localeStore'
 import { cn } from '@/lib/utils'
 
 export const MAX_BULK_SELECTION = 50
@@ -26,6 +27,7 @@ export function BulkActionBar({
   actions,
   className,
 }: BulkActionBarProps) {
+  const locale = useLocaleStore((s) => s.locale)
   if (selectedCount === 0) return null
 
   const exceedsCap = selectedCount > maxSelection
@@ -39,14 +41,16 @@ export function BulkActionBar({
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2 text-[12px]">
         <span className="font-semibold tabular-nums text-brand">
-          {selectedCount} selected
+          {locale === 'vi' ? `Đã chọn ${selectedCount}` : `${selectedCount} selected`}
         </span>
         {breakdownText && (
           <span className="text-ink-secondary">— {breakdownText}</span>
         )}
         {exceedsCap && (
           <span className="font-medium text-status-danger">
-            (Max {maxSelection} items per batch)
+            {locale === 'vi'
+              ? `(Tối đa ${maxSelection} mục mỗi lượt)`
+              : `(Max ${maxSelection} items per batch)`}
           </span>
         )}
       </div>
@@ -59,7 +63,7 @@ export function BulkActionBar({
           className="ml-1 inline-flex h-[26px] items-center gap-1 rounded-[3px] px-2 text-[11px] font-medium text-ink-secondary hover:bg-surface hover:text-ink"
         >
           <X className="h-3 w-3" strokeWidth={1.8} />
-          Clear
+          {locale === 'vi' ? 'Bỏ chọn' : 'Clear'}
         </button>
       </div>
     </div>

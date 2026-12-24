@@ -186,6 +186,67 @@ export function DashboardPage() {
         />
       </div>
 
+      {/* Quick Visual ERP Workflow Map — makes navigation immediately intuitive */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+        {[
+          {
+            title: locale === 'vi' ? 'Luồng mua hàng (P2P)' : 'Procure-to-Pay (P2P)',
+            color: 'bg-brand',
+            steps: [
+              { label: locale === 'vi' ? 'Yêu cầu (PR)' : 'PR', to: '/purchasing/requisitions' },
+              { label: locale === 'vi' ? 'Đơn mua (PO)' : 'PO', to: '/purchasing/orders' },
+              { label: locale === 'vi' ? 'Nhập kho (GRN)' : 'GRN', to: '/inventory/grns' },
+              { label: locale === 'vi' ? 'Hóa đơn NCC' : 'Bill', to: '/purchasing/bills' },
+            ],
+          },
+          {
+            title: locale === 'vi' ? 'Luồng bán hàng (O2C)' : 'Order-to-Cash (O2C)',
+            color: 'bg-status-success',
+            steps: [
+              { label: locale === 'vi' ? 'Báo giá' : 'Quote', to: '/sales/quotations' },
+              { label: locale === 'vi' ? 'Đơn bán (SO)' : 'SO', to: '/sales/orders' },
+              { label: locale === 'vi' ? 'Xuất kho (DO)' : 'DO', to: '/sales/deliveries' },
+              { label: locale === 'vi' ? 'Hóa đơn bán' : 'Invoice', to: '/sales/invoices' },
+            ],
+          },
+          {
+            title: locale === 'vi' ? 'Kế toán & Báo cáo' : 'Accounting & Reports',
+            color: 'bg-status-closed',
+            steps: [
+              { label: locale === 'vi' ? 'Thu / Chi' : 'Payments', to: '/accounting/payments' },
+              { label: locale === 'vi' ? 'Bút toán' : 'Journals', to: '/accounting/journals' },
+              { label: locale === 'vi' ? 'Khóa kỳ' : 'Periods', to: '/accounting/periods' },
+              { label: locale === 'vi' ? 'Báo cáo' : 'Reports', to: '/accounting/reports' },
+            ],
+          },
+        ].map((flow) => (
+          <div
+            key={flow.title}
+            className="rounded-[5px] border border-border bg-surface p-3.5"
+          >
+            <div className="mb-2.5 flex items-center gap-2">
+              <span className={cn('h-2 w-2 rounded-[2px]', flow.color)} />
+              <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-secondary">
+                {flow.title}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {flow.steps.map((step, idx) => (
+                <span key={step.to} className="inline-flex items-center gap-1.5">
+                  {idx > 0 && <ArrowRight className="h-3 w-3 text-ink-muted" />}
+                  <Link
+                    to={step.to}
+                    className="rounded-[3px] border border-border bg-surface-muted px-2 py-1 text-[12px] font-medium text-ink transition-colors hover:border-brand/40 hover:bg-brand-subtle hover:text-brand"
+                  >
+                    {step.label}
+                  </Link>
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
       {/* Alert Tables */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <div className="min-w-0 overflow-hidden rounded-[5px] border border-border bg-surface">

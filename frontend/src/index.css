@@ -5,8 +5,8 @@
  * Rich dark-slate sidebar + crisp cool canvas + Be Vietnam Pro + subtle tonal accents
  */
 @theme {
-  /* Fonts tuned for Vietnamese & English legibility */
-  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Fonts: crisp Inter for Windows/macOS UI + JetBrains Mono for codes */
+  --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* Cool Tinted Canvas & Crisp Surfaces */
@@ -59,10 +59,12 @@
 
   body {
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 1.5;
     color: var(--color-ink);
     background-color: var(--color-canvas);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
