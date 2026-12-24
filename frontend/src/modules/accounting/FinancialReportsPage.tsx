@@ -5,11 +5,13 @@ import { Download } from 'lucide-react'
 import { accountingApi, type AgingRowDto, type TrialBalanceRowDto } from '@/api/accountingApi'
 import { CurrencyText, DataTable } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 import { cn } from '@/lib/utils'
 
 type ReportTab = 'TRIAL_BALANCE' | 'PNL' | 'AR_AGING' | 'AP_AGING'
 
 export function FinancialReportsPage() {
+  const tr = useTr()
   const [tab, setTab] = useState<ReportTab>('TRIAL_BALANCE')
 
   const tbQuery = useQuery({ queryKey: ['accounting', 'reports', 'tb'], queryFn: accountingApi.getTrialBalance, enabled: tab === 'TRIAL_BALANCE', retry: false })
@@ -48,23 +50,28 @@ export function FinancialReportsPage() {
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-ink">Financial Reports</h1>
+          <h1 className="text-[20px] font-semibold tracking-tight text-ink">
+            {tr('Báo cáo tài chính', 'Financial Reports')}
+          </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Live statements computed directly from posted double-entry Journal Lines.
+            {tr(
+              'Tổng hợp trực tiếp từ các bút toán kép đã ghi sổ.',
+              'Live statements computed directly from posted double-entry Journal Lines.',
+            )}
           </p>
         </div>
         <Button variant="secondary">
-          <Download className="h-3.5 w-3.5" strokeWidth={1.7} />Export Excel
+          <Download className="h-3.5 w-3.5" strokeWidth={1.7} />{tr('Xuất Excel', 'Export Excel')}
         </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-1 border-b border-border">
         {(
           [
-            ['TRIAL_BALANCE', 'Trial Balance'],
-            ['PNL', 'Profit & Loss'],
-            ['AR_AGING', 'AR Aging'],
-            ['AP_AGING', 'AP Aging'],
+            ['TRIAL_BALANCE', tr('Bảng cân đối thử', 'Trial Balance')],
+            ['PNL', tr('Kết quả kinh doanh (Lãi / Lỗ)', 'Profit & Loss')],
+            ['AR_AGING', tr('Tuổi nợ phải thu', 'AR Aging')],
+            ['AP_AGING', tr('Tuổi nợ phải trả', 'AP Aging')],
           ] as const
         ).map(([key, label]) => (
           <button

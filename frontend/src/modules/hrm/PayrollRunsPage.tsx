@@ -12,8 +12,10 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function PayrollRunsPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [target, setTarget] = useState<{
     row: PayrollRunDto
@@ -72,15 +74,20 @@ export function PayrollRunsPage() {
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-ink">Payroll Runs</h1>
+          <h1 className="text-[20px] font-semibold tracking-tight text-ink">
+            {tr('Bảng lương hàng tháng', 'Payroll Runs')}
+          </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Monthly payroll workflow: Draft → Approve → Post GL (DR 5110 / CR 2210) → Pay (DR 2210 / CR 1020).
+            {tr(
+              'Quy trình: Nháp → Duyệt → Ghi sổ kế toán → Đã chi trả.',
+              'Monthly payroll workflow: Draft → Approve → Post GL → Mark Paid.',
+            )}
           </p>
         </div>
         <PermissionGate permission="hrm:payroll:write">
           <Button variant="primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            New Payroll Run
+            {tr('Tạo kỳ lương', 'New Payroll Run')}
           </Button>
         </PermissionGate>
       </div>
@@ -90,7 +97,7 @@ export function PayrollRunsPage() {
         columns={columns}
         loading={query.isLoading}
         error={parsedError ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() } : null}
-        emptyTitle="No payroll runs loaded. Connect Payroll API (#35)."
+        emptyTitle={tr('Chưa có bảng lương nào.', 'No payroll runs loaded.')}
       />
 
       <ConfirmActionDialog

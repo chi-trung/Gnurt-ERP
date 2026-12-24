@@ -14,8 +14,10 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function PurchaseOrdersPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -152,23 +154,26 @@ export function PurchaseOrdersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Purchase Orders
+            {tr('Đơn đặt mua hàng', 'Purchase Orders')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Formal supplier orders tracking approval, partial receipts (`GRN`), and billing.
+            {tr(
+              'Theo dõi phê duyệt, nhập kho từng phần và hóa đơn nhà cung cấp.',
+              'Formal supplier orders tracking approval, partial receipts, and billing.',
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" disabled={items.length === 0}>
             <Download className="h-3.5 w-3.5" strokeWidth={1.7} />
-            Export Excel
+            {tr('Xuất Excel', 'Export Excel')}
           </Button>
           <PermissionGate permission="purchasing:po:write">
             <Link to="/purchasing/orders/new">
               <Button variant="primary">
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-                New PO
+                {tr('Tạo đơn mua mới', 'New PO')}
               </Button>
             </Link>
           </PermissionGate>
@@ -234,7 +239,7 @@ export function PurchaseOrdersPage() {
             ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() }
             : null
         }
-        emptyTitle="No purchase orders found. Connect Purchasing API (#8)."
+        emptyTitle={tr('Chưa có đơn đặt mua hàng nào.', 'No purchase orders found.')}
         enableRowSelection
         rowSelection={rowSelection}
         onRowSelectionChange={setRowSelection}

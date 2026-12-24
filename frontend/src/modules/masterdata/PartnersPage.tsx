@@ -12,11 +12,13 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 import { cn } from '@/lib/utils'
 
 type PartnerTab = 'CUSTOMERS' | 'SUPPLIERS'
 
 export function PartnersPage() {
+  const tr = useTr()
   const [tab, setTab] = useState<PartnerTab>('CUSTOMERS')
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -139,17 +141,22 @@ export function PartnersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="min-w-0">
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Customers & Suppliers
+            {tr('Khách hàng & nhà cung cấp', 'Customers & Suppliers')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Manage B2B trading partners, payment terms, and customer credit limits.
+            {tr(
+              'Quản lý đối tác kinh doanh, điều khoản thanh toán và hạn mức công nợ.',
+              'Manage B2B trading partners, payment terms, and customer credit limits.',
+            )}
           </p>
         </div>
 
         <PermissionGate permission="masterdata:partner:write">
           <Button variant="primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            {tab === 'CUSTOMERS' ? 'New Customer' : 'New Supplier'}
+            {tab === 'CUSTOMERS'
+              ? tr('Thêm khách hàng', 'New Customer')
+              : tr('Thêm nhà cung cấp', 'New Supplier')}
           </Button>
         </PermissionGate>
       </div>
@@ -172,7 +179,9 @@ export function PartnersPage() {
                 : 'border-transparent text-ink-secondary hover:text-ink',
             )}
           >
-            {t === 'CUSTOMERS' ? 'Customers (AR)' : 'Suppliers (AP)'}
+            {t === 'CUSTOMERS'
+              ? tr('Khách hàng (Phải thu)', 'Customers (AR)')
+              : tr('Nhà cung cấp (Phải trả)', 'Suppliers (AP)')}
           </button>
         ))}
       </div>

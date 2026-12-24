@@ -6,8 +6,10 @@ import { extractApiErrorMessage } from '@/api/http'
 import { hrmApi, type EmployeeDto } from '@/api/hrmApi'
 import { CurrencyText, DataTable, PermissionGate, StatusIndicator } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function EmployeesPage() {
+  const tr = useTr()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
   const [search, setSearch] = useState('')
@@ -37,15 +39,20 @@ export function EmployeesPage() {
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-ink">Employees</h1>
+          <h1 className="text-[20px] font-semibold tracking-tight text-ink">
+            {tr('Danh sách nhân viên', 'Employees')}
+          </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Directory of Gnurt Distribution staff across HCM and Hanoi branches.
+            {tr(
+              'Nhân sự Công ty TNHH Phân phối Gnurt tại TP.HCM và Hà Nội.',
+              'Directory of Gnurt Distribution staff across HCM and Hanoi branches.',
+            )}
           </p>
         </div>
         <PermissionGate permission="hrm:employee:write">
           <Button variant="primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            New Employee
+            {tr('Thêm nhân viên', 'New Employee')}
           </Button>
         </PermissionGate>
       </div>
@@ -67,7 +74,7 @@ export function EmployeesPage() {
         columns={columns}
         loading={query.isLoading}
         error={parsedError ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() } : null}
-        emptyTitle="No employees loaded. Connect HRM API (#15)."
+        emptyTitle={tr('Chưa có nhân viên nào.', 'No employees loaded.')}
         pagination={{ page, size, totalElements: query.data?.totalElements ?? 0, totalPages: query.data?.totalPages ?? 1, onPageChange: setPage, onPageSizeChange: (s) => { setSize(s); setPage(0) } }}
       />
     </div>

@@ -13,8 +13,10 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function ApprovalsInboxPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [bulkMode, setBulkMode] = useState<'approve' | 'reject' | null>(null)
@@ -75,9 +77,14 @@ export function ApprovalsInboxPage() {
   return (
     <div className="min-w-0 space-y-4">
       <div className="border-b border-border pb-3">
-        <h1 className="text-[20px] font-semibold tracking-tight text-ink">Approvals Inbox</h1>
+        <h1 className="text-[20px] font-semibold tracking-tight text-ink">
+          {tr('Hộp thư phê duyệt', 'Approvals Inbox')}
+        </h1>
         <p className="mt-0.5 text-[13px] text-ink-secondary">
-          Unified queue for pending PR, PO, SO, Stock Adjustments, Sales Returns, and Leave Requests.
+          {tr(
+            'Tổng hợp toàn bộ đề xuất, đơn hàng, điều chỉnh kho và nghỉ phép đang chờ duyệt.',
+            'Unified queue for pending requisitions, orders, stock adjustments, returns, and leave requests.',
+          )}
         </p>
       </div>
 
@@ -112,7 +119,7 @@ export function ApprovalsInboxPage() {
         columns={columns}
         loading={query.isLoading}
         error={parsedError ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() } : null}
-        emptyTitle="No pending approvals. Connect Approvals API (#32) to aggregate queues."
+        emptyTitle={tr('Không có hồ sơ chờ phê duyệt.', 'No pending approvals.')}
         enableRowSelection
         rowSelection={rowSelection}
         onRowSelectionChange={setRowSelection}

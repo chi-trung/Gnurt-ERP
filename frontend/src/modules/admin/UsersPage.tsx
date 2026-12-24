@@ -12,8 +12,10 @@ import {
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { useTr } from '@/i18n/useTr'
 
 export function UsersPage() {
+  const tr = useTr()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -155,17 +157,20 @@ export function UsersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div className="min-w-0">
           <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-            Users
+            {tr('Quản lý người dùng', 'Users')}
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            Manage employee accounts, branch assignments, and access status.
+            {tr(
+              'Quản lý tài khoản nhân viên, chi nhánh làm việc và trạng thái truy cập.',
+              'Manage employee accounts, branch assignments, and access status.',
+            )}
           </p>
         </div>
 
         <PermissionGate permission="identity:user:manage">
           <Button variant="primary">
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-            New User
+            {tr('Thêm người dùng', 'New User')}
           </Button>
         </PermissionGate>
       </div>
