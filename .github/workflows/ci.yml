@@ -55,7 +55,7 @@ jobs:
       - name: Skip if backend not present
         id: check
         run: |
-          if [ -f "mvnw" ]; then
+          if [ -f "pom.xml" ]; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
@@ -69,13 +69,15 @@ jobs:
           distribution: temurin
           cache: maven
 
-      - name: Ensure mvnw is executable
-        if: steps.check.outputs.exists == 'true'
-        run: chmod +x mvnw
-
       - name: Run Maven tests
         if: steps.check.outputs.exists == 'true'
-        run: ./mvnw -B -ntp test
+        run: |
+          if [ -f ".mvn/wrapper/maven-wrapper.jar" ]; then
+            chmod +x mvnw
+            ./mvnw -B -ntp test
+          else
+            mvn -B -ntp test
+          fi
 
   frontend-ci:
     name: Frontend Typecheck, Tests & Build
