@@ -1,0 +1,89 @@
+import { useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ColumnDef } from '@tanstack/react-table'
+import { Lock } from 'lucide-react'
+import { extractApiErrorMessage } from '@/api/http'
+import { accountingApi, type FiscalPeriodDto } from '@/api/accountingApi'
+import { ConfirmActionDialog, DataTable, PermissionGate, StatusIndicator } from '@/components/erp'
+import { Button } from '@/components/ui/Button'
+
+export function FiscalPeriodsPage() {
+  const queryClient = useQueryClient()
+  const [target, setTarget] = useState<FiscalPeriodDto | null>(null)
+
+  const query = useQuery({
+    queryKey: ['accounting', 'periods'],
+    queryFn: accountingApi.listPeriods,
+    retry: false,
+  })
+
+  const closeMutation = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      accountingApi.closePeriod(id, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['accounting', 'periods'] })
+      setTarget(null)
+    },
+  })
+
+  const columns = useMemo<ColumnDef<FiscalPeriodDto>[]>(
+    () => [
+      { accessorKey: 'code', header: 'Period Code', cell: ({ row }) => <span className="font-mono text-[12px] font-semibold text-brand">{row.original.code}</span>, meta: { minWidth: 120 } },
+      { accessorKey: 'startDate', header: 'Start Date', cell: ({ row }) => <span className="tabular-nums text-ink-secondary">{row.original.startDate}</span>, meta: { minWidth: 120 } },
+      { accessorKey: 'endDate', header: 'End Date', cell: ({ row }) => <span className="tabular-nums text-ink-secondary">{row.original.endDate}</span>, meta: { minWidth: 120 } },
+      { accessorKey: 'status', header: 'Status', cell: ({ row }) => <StatusIndicator status={row.original.status} />, meta: { minWidth: 110 } },
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableSorting: false,
+        meta: { minWidth: 120, align: 'right' },
+        cell: ({ row }) =>
+          row.original.status === 'OPEN' ? (
+            <PermissionGate permission="accounting:period:manage">
+              <Button size="xs" variant="dangerOutline" onClick={() => setTarget(row.original)}>
+                <Lock className="h-3 w-3" strokeWidth={1.7} />
+                Close Period
+              </Button>
+            </PermissionGate>
+          ) : null,
+      },
+    ],
+    [],
+  )
+
+  const parsedError = query.error ? extractApiErrorMessage(query.error) : null
+
+  return (
+    <div className="min-w-0 space-y-4">
+      <div className="border-b border-border pb-3">
+        <h1 className="text-[20px] font-semibold tracking-tight text-ink">Fiscal Periods</h1>
+        <p className="mt-0.5 text-[13px] text-ink-secondary">
+          Closing a fiscal period blocks all postings dated inside that month across every ERP module.
+        </p>
+      </div>
+
+      <DataTable
+        data={query.data ?? []}
+        columns={columns}
+        loading={query.isLoading}
+        error={parsedError ? { code: parsedError.code, message: parsedError.message, traceId: parsedError.traceId, onRetry: () => query.refetch() } : null}
+        emptyTitle="No fiscal periods loaded. Connect Accounting API (#10)."
+      />
+
+      <ConfirmActionDialog
+        open={Boolean(target)}
+        title={`Close Fiscal Period ${target?.code}?`}
+        impactSummary={`Blocks all GRN, DO, Invoice, Bill, Payment, and Journal postings dated inside ${target?.code}.`}
+        confirmLabel="Close Period"
+        tone="danger"
+        reasonRequired
+        typedConfirmValue={target?.code}
+        loading={closeMutation.isPending}
+        onCancel={() => setTarget(null)}
+        onConfirm={({ reason }) => {
+          if (target) closeMutation.mutate({ id: target.id, reason: reason ?? '' })
+        }}
+      />
+    </div>
+  )
+}
