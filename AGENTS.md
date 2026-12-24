@@ -66,11 +66,12 @@ This file defines mandatory rules for any AI coding agent or developer working o
 - Document non-obvious business formulas in brief code comments referencing `docs/02-business-flows.md`.
 - Never leave fake hardcoded dashboard numbers once the corresponding real endpoint exists.
 
-## 8. Git, GitHub Issues & PR Rules (Mandatory)
-- Track all work in **GitHub Issues** (no Jira). See full details in `docs/07-git-workflow.md`.
-- **Branch format:** `<type>/<issue-number>-<short-kebab-description>` (e.g., `feat/12-sales-order-reservation`). Never push directly to `main`.
+## 8. Git, GitHub Issues & PR/MR Rules (Mandatory)
+- Track all work in **GitHub Issues** (no Jira). See full textbook spec & regex in `docs/07-git-workflow.md`.
+- **Branch format:** `<type>/<issue-number>-<short-kebab-description>` (lowercase ASCII + hyphens only, 2–5 words, e.g., `feat/11-sales-order-reservation`). Never push directly to `main`; 1 branch = 1 issue = 1 PR/MR.
 - **Commit format (Conventional Commits):** `<type>(<scope>): <imperative summary> (#<issue-number>)`
-  - Allowed types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `style`, `ci`.
+  - Allowed types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `style`, `ci`, `hotfix`.
   - Allowed scopes: module names (`identity`, `masterdata`, `inventory`, `purchasing`, `sales`, `accounting`, `hrm`, `reporting`, `shared`, `db`), UI scopes (`ui`, `layout`, `auth-ui`, `sales-ui`, ...), or `infra`/`ci`/`docs`/`deps`.
-- **PR linking:** Use `Closes #<issue-number>` (or `Refs #<issue-number>`) in every PR description, and keep PR title in Conventional Commits format.
+- **PR/MR Title format:** `<type>(<scope>): <imperative summary> (#<issue-number>)` — lowercase imperative verb, no trailing period, ≤ 72 chars.
+- **PR/MR Body & Merge:** Use `Closes #<issue-number>` (or `Refs #<issue-number>`), fill `.github/pull_request_template.md`, merge via **Squash and Merge**, then delete branch.
 - **Contract sync:** Any PR changing API routes, DTOs, or error codes MUST update `docs/04-api-conventions.md` in the same PR.
