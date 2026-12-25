@@ -22,6 +22,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <mapstruct.version>1.6.3</mapstruct.version>
         <poi.version>5.5.1</poi.version>
+        <openhtmltopdf.version>1.0.10</openhtmltopdf.version>
         <springdoc.version>2.10.3</springdoc.version>
     </properties>
 
@@ -79,6 +80,13 @@
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
+        </dependency>
+
+        <!-- PDF generation (XHTML + CSS 2.1 -> PDF, issue #30) -->
+        <dependency>
+            <groupId>com.openhtmltopdf</groupId>
+            <artifactId>openhtmltopdf-pdfbox</artifactId>
+            <version>${openhtmltopdf.version}</version>
         </dependency>
 
         <!-- OpenAPI / Swagger UI -->
