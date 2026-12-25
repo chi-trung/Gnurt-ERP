@@ -98,3 +98,32 @@
   background: #28466a;
   border-radius: 3px;
 }
+
+/* Remove harsh browser focus boxes on Recharts SVG containers */
+.recharts-wrapper,
+.recharts-wrapper svg,
+.recharts-surface {
+  outline: none !important;
+}
+
+/* Clean print stylesheet — hides app chrome when printing documents/reports */
+@media print {
+  aside,
+  header,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  body,
+  html,
+  #root,
+  main {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+}

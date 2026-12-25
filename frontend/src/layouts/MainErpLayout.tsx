@@ -1,25 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import {
+  AlertTriangle,
   Bell,
   Building2,
   Check,
   ChevronDown,
   ChevronRight,
+  ClipboardCheck,
   Globe,
   LogIn,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Receipt,
   Search,
   Settings,
   User as UserIcon,
 } from 'lucide-react'
+import { reportingApi } from '@/api/reportingApi'
 import { CommandPalette, SlideOverDrawer } from '@/components/erp'
 import { NAV_GROUPS } from '@/config/navigation'
 import { translateNav, UI_TEXT } from '@/i18n/messages'
 import { translateRoleName } from '@/i18n/referenceVi'
 import { useAuthStore } from '@/stores/authStore'
+import { useBranchStore, type BranchScope } from '@/stores/branchStore'
 import { useLocaleStore } from '@/stores/localeStore'
 import { cn } from '@/lib/utils'
 
@@ -81,7 +87,8 @@ export function MainErpLayout() {
   const [branchMenuOpen, setBranchMenuOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [notifDrawerOpen, setNotifDrawerOpen] = useState(false)
-  const [activeBranch, setActiveBranch] = useState('BR-HCM')
+  const activeBranch = useBranchStore((s) => s.branchScope)
+  const setActiveBranch = useBranchStore((s) => s.setBranchScope)
 
   const branchRef = useRef<HTMLDivElement>(null)
   const userRef = useRef<HTMLDivElement>(null)
@@ -92,6 +99,20 @@ export function MainErpLayout() {
   const { locale, toggleLocale } = useLocaleStore()
   const t = UI_TEXT[locale]
   const isVi = locale === 'vi'
+
+  // Live alerts summary for Bell badge, Approvals sidebar counter & Notifications Drawer
+  const alertsQuery = useQuery({
+    queryKey: ['reporting', 'dashboard', 'summary', activeBranch],
+    queryFn: () => reportingApi.getDashboardSummary(activeBranch),
+    enabled: Boolean(user),
+    retry: false,
+    staleTime: 60_000,
+  })
+  const alertSummary = alertsQuery.data
+  const pendingApprovals = alertSummary?.pendingApprovalsCount ?? 0
+  const lowStockCount = alertSummary?.lowStockCount ?? 0
+  const overdueArCount = alertSummary?.overdueArCount ?? 0
+  const totalAlertCount = pendingApprovals + lowStockCount + overdueArCount
 
   // Global Ctrl+K shortcut for Command Palette
   useEffect(() => {
@@ -274,7 +295,12 @@ export function MainErpLayout() {
                             )}
                             strokeWidth={1.7}
                           />
-                          {!collapsed && <span className="truncate">{label}</span>}
+                          {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
+                          {!collapsed && item.path === '/approvals' && pendingApprovals > 0 && (
+                            <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[3px] bg-[#b45309] px-1 text-[10px] font-semibold tabular-nums text-white">
+                              {pendingApprovals}
+                            </span>
+                          )}
                         </Link>
                       )
                     })}
@@ -414,7 +440,7 @@ export function MainErpLayout() {
                         key={branch.code}
                         type="button"
                         onClick={() => {
-                          setActiveBranch(branch.code)
+                          setActiveBranch(branch.code as BranchScope)
                           setBranchMenuOpen(false)
                         }}
                         className={cn(
@@ -444,6 +470,11 @@ export function MainErpLayout() {
               className="relative flex h-[32px] w-[32px] items-center justify-center rounded-[4px] border border-border bg-surface text-ink-secondary transition-colors hover:border-border-strong hover:bg-surface-muted hover:text-ink"
             >
               <Bell className="h-3.5 w-3.5" strokeWidth={1.8} />
+              {totalAlertCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#b91c1c] px-1 text-[9.5px] font-semibold tabular-nums text-white shadow-sm">
+                  {totalAlertCount > 99 ? '99+' : totalAlertCount}
+                </span>
+              )}
             </button>
 
             {/* VI / EN Toggle */}
@@ -550,32 +581,132 @@ export function MainErpLayout() {
       {/* Global Ctrl+K Command Palette */}
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
 
-      {/* Slide-out Notifications Panel */}
+      {/* Slide-out Notifications Panel (live data from dashboard summary!) */}
       <SlideOverDrawer
         open={notifDrawerOpen}
         title={isVi ? 'Thông báo & nhắc việc' : 'Notifications & Reminders'}
         subtitle={
-          isVi
-            ? 'Cập nhật tự động khi backend kết nối'
-            : 'Updates live once backend is connected'
+          totalAlertCount > 0
+            ? isVi
+              ? `${totalAlertCount} mục cần chú ý`
+              : `${totalAlertCount} items need attention`
+            : isVi
+              ? 'Hệ thống đang ổn định'
+              : 'All clear'
         }
         size="sm"
         onClose={() => setNotifDrawerOpen(false)}
       >
-        <div className="space-y-3">
-          <div className="rounded-[5px] border border-border bg-surface-muted/70 p-3.5 text-[12.5px] text-ink-secondary">
-            {isVi
-              ? 'Chưa có thông báo mới. Khi kết nối API, cảnh báo đơn chờ duyệt, tồn kho thấp và hóa đơn quá hạn sẽ hiển thị tại đây.'
-              : 'No new notifications. Approval alerts, low stock, and overdue invoices appear here when connected.'}
-          </div>
+        <div className="space-y-2.5">
           <Link
             to="/approvals"
             onClick={() => setNotifDrawerOpen(false)}
-            className="flex items-center justify-between rounded-[5px] border border-border bg-surface px-3.5 py-2.5 text-[12.5px] font-medium text-brand hover:bg-brand-subtle"
+            className="flex items-center justify-between gap-3 rounded-[5px] border border-border bg-surface px-3.5 py-3 transition-colors hover:border-[#fcd34d] hover:bg-[#fffbeb]"
           >
-            <span>{isVi ? 'Mở hộp thư phê duyệt' : 'Open Approvals Inbox'}</span>
-            <ChevronRight className="h-4 w-4" />
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#fef3c7] text-[#b45309]">
+                <ClipboardCheck className="h-4 w-4" strokeWidth={1.8} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[12.5px] font-medium text-ink">
+                  {isVi ? 'Chứng từ chờ phê duyệt' : 'Pending Approvals'}
+                </div>
+                <div className="text-[11.5px] text-ink-muted">
+                  {pendingApprovals > 0
+                    ? isVi
+                      ? `${pendingApprovals} hồ sơ cần duyệt ngay`
+                      : `${pendingApprovals} documents awaiting decision`
+                    : isVi
+                      ? 'Không có hồ sơ chờ duyệt'
+                      : 'Nothing pending'}
+                </div>
+              </div>
+            </div>
+            <span className="text-[15px] font-semibold tabular-nums text-[#b45309]">
+              {pendingApprovals}
+            </span>
           </Link>
+
+          <Link
+            to="/inventory/balances"
+            onClick={() => setNotifDrawerOpen(false)}
+            className="flex items-center justify-between gap-3 rounded-[5px] border border-border bg-surface px-3.5 py-3 transition-colors hover:border-[#fca5a5] hover:bg-[#fef2f2]"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#fee2e2] text-[#b91c1c]">
+                <AlertTriangle className="h-4 w-4" strokeWidth={1.8} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[12.5px] font-medium text-ink">
+                  {isVi ? 'Cảnh báo tồn kho thấp' : 'Low Stock Alerts'}
+                </div>
+                <div className="text-[11.5px] text-ink-muted">
+                  {lowStockCount > 0
+                    ? isVi
+                      ? `${lowStockCount} mặt hàng dưới định mức`
+                      : `${lowStockCount} SKUs below minimum`
+                    : isVi
+                      ? 'Tồn kho an toàn'
+                      : 'Stock levels healthy'}
+                </div>
+              </div>
+            </div>
+            <span className="text-[15px] font-semibold tabular-nums text-[#b91c1c]">
+              {lowStockCount}
+            </span>
+          </Link>
+
+          <Link
+            to="/sales/invoices"
+            onClick={() => setNotifDrawerOpen(false)}
+            className="flex items-center justify-between gap-3 rounded-[5px] border border-border bg-surface px-3.5 py-3 transition-colors hover:border-[#bfdbfe] hover:bg-[#eff6ff]"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#dbeafe] text-[#1d4ed8]">
+                <Receipt className="h-4 w-4" strokeWidth={1.8} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[12.5px] font-medium text-ink">
+                  {isVi ? 'Hóa đơn bán quá hạn' : 'Overdue Sales Invoices'}
+                </div>
+                <div className="text-[11.5px] text-ink-muted">
+                  {overdueArCount > 0
+                    ? isVi
+                      ? `${overdueArCount} hóa đơn cần nhắc thu nợ`
+                      : `${overdueArCount} invoices past due`
+                    : isVi
+                      ? 'Không có hóa đơn quá hạn'
+                      : 'All receivables current'}
+                </div>
+              </div>
+            </div>
+            <span className="text-[15px] font-semibold tabular-nums text-[#1d4ed8]">
+              {overdueArCount}
+            </span>
+          </Link>
+
+          {alertSummary && alertSummary.lowStockAlerts.length > 0 && (
+            <div className="pt-2">
+              <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-ink-muted">
+                {isVi ? 'Sản phẩm sắp hết hàng' : 'Critical SKUs'}
+              </div>
+              <div className="divide-y divide-border overflow-hidden rounded-[5px] border border-border bg-surface">
+                {alertSummary.lowStockAlerts.slice(0, 4).map((item) => (
+                  <div key={item.id} className="flex items-center justify-between gap-2 px-3 py-2 text-[12px]">
+                    <div className="min-w-0">
+                      <div className="truncate font-medium text-ink">{item.productName}</div>
+                      <div className="text-[11px] text-ink-muted">
+                        {item.warehouseCode} · {item.sku}
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-semibold tabular-nums text-[#b91c1c]">
+                      {Number(item.availableQty)}/{Number(item.minStockLevel)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </SlideOverDrawer>
     </div>
