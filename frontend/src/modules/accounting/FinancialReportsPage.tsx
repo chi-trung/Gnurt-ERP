@@ -10,6 +10,7 @@ import { translateEnum } from '@/i18n/messages'
 import { translateAccountName } from '@/i18n/referenceVi'
 import { useTr } from '@/i18n/useTr'
 import { exportRowsToCsv } from '@/lib/csvExport'
+import { downloadExcelExport } from '@/lib/excelDownload'
 import { useLocaleStore } from '@/stores/localeStore'
 import { cn } from '@/lib/utils'
 
@@ -61,15 +62,11 @@ export function FinancialReportsPage() {
   const handleExportCsv = () => {
     const stamp = dayjs().format('YYYYMMDD-HHmm')
     if (tab === 'TRIAL_BALANCE') {
-      const rows = tbQuery.data ?? []
-      if (rows.length === 0) return
-      exportRowsToCsv(`trial-balance-${stamp}.csv`, rows, [
-        { header: tr('Mã TK', 'Account Code'), value: (r) => r.accountCode },
-        { header: tr('Tên tài khoản', 'Account Name'), value: (r) => translateAccountName(r.accountCode, r.accountName, locale) },
-        { header: tr('Loại TK', 'Account Type'), value: (r) => translateEnum(r.accountType, locale) },
-        { header: tr('Phát sinh Nợ (VND)', 'Debit (VND)'), value: (r) => r.totalDebit },
-        { header: tr('Phát sinh Có (VND)', 'Credit (VND)'), value: (r) => r.totalCredit },
-      ])
+      void downloadExcelExport(
+        '/reporting/exports/trial-balance',
+        `trial-balance-${stamp}.xlsx`,
+        locale === 'vi',
+      )
       return
     }
     if (tab === 'PNL' && pnl) {
