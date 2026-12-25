@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import dayjs from 'dayjs'
-import { Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { Plus, RotateCcw, Scale, Search, Trash2 } from 'lucide-react'
 import { extractApiErrorMessage } from '@/api/http'
 import { masterdataApi } from '@/api/masterdataApi'
 import {
@@ -20,6 +20,7 @@ import {
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
 import { useTr } from '@/i18n/useTr'
+import { toast } from '@/stores/toastStore'
 
 interface BillFormLine {
   productId: string
@@ -46,6 +47,7 @@ export function SupplierBillsPage() {
   const [size, setSize] = useState(20)
   const [search, setSearch] = useState('')
   const [targetBill, setTargetBill] = useState<SupplierBillDto | null>(null)
+  const [matchBill, setMatchBill] = useState<SupplierBillDto | null>(null)
 
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [supplierId, setSupplierId] = useState('')
@@ -125,11 +127,22 @@ export function SupplierBillsPage() {
     },
   })
 
+  const matchQuery = useQuery({
+    queryKey: ['purchasing', 'bills', 'three-way-match', matchBill?.id],
+    queryFn: () => purchasingApi.getThreeWayMatch(matchBill!.id),
+    enabled: Boolean(matchBill),
+    retry: false,
+  })
+
   const postMutation = useMutation({
     mutationFn: (id: string) => purchasingApi.postBill(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchasing', 'bills'] })
+      toast.success(tr('Đã ghi sổ hóa đơn nhà cung cấp', 'Supplier bill posted'), targetBill?.billNo)
       setTargetBill(null)
+    },
+    onError: (err) => {
+      toast.error(tr('Ghi sổ thất bại', 'Post failed'), extractApiErrorMessage(err).message)
     },
   })
 
@@ -312,15 +325,29 @@ export function SupplierBillsPage() {
         id: 'actions',
         header: 'Actions',
         enableSorting: false,
-        meta: { minWidth: 90, align: 'right' },
-        cell: ({ row }) =>
-          row.original.status === 'DRAFT' ? (
-            <PermissionGate permission="purchasing:bill:post">
-              <Button size="xs" variant="primary" onClick={() => setTargetBill(row.original)}>
-                {tr('Ghi sổ', 'Post')}
+        meta: { minWidth: 165, align: 'right' },
+        cell: ({ row }) => (
+          <div className="flex items-center justify-end gap-1.5">
+            {row.original.poNo && (
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => setMatchBill(row.original)}
+                title={tr('Kiểm tra đối chiếu 3 bên', 'Inspect 3-way match')}
+              >
+                <Scale className="h-3.5 w-3.5" strokeWidth={1.7} />
+                {tr('3 bên', 'Match')}
               </Button>
-            </PermissionGate>
-          ) : null,
+            )}
+            {row.original.status === 'DRAFT' ? (
+              <PermissionGate permission="purchasing:bill:post">
+                <Button size="xs" variant="primary" onClick={() => setTargetBill(row.original)}>
+                  {tr('Ghi sổ', 'Post')}
+                </Button>
+              </PermissionGate>
+            ) : null}
+          </div>
+        ),
       },
     ],
     [tr],
@@ -646,6 +673,70 @@ export function SupplierBillsPage() {
             </div>
           </div>
         </div>
+      </SlideOverDrawer>
+
+      {/* 3-Way Match Inspection Drawer (#101) */}
+      <SlideOverDrawer
+        open={Boolean(matchBill)}
+        title={tr(`Đối chiếu 3 bên — ${matchBill?.billNo ?? ''}`, `3-Way Match — ${matchBill?.billNo ?? ''}`)}
+        subtitle={
+          matchQuery.data
+            ? tr(
+                `Đơn mua: ${matchQuery.data.poNo ?? '—'} · Sai số giá cho phép: ±${Number(matchQuery.data.tolerancePct)}%`,
+                `PO: ${matchQuery.data.poNo ?? '—'} · Price tolerance: ±${Number(matchQuery.data.tolerancePct)}%`,
+              )
+            : tr('So sánh số lượng và đơn giá giữa Đơn mua, Phiếu nhập và Hóa đơn NCC', 'Comparing PO vs GRN vs Supplier Bill')
+        }
+        size="lg"
+        onClose={() => setMatchBill(null)}
+      >
+        {matchQuery.isLoading ? (
+          <div className="h-36 animate-pulse rounded-[4px] bg-surface-muted" />
+        ) : matchQuery.data ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between rounded-[4px] border border-border bg-surface-muted px-3.5 py-2 text-[12.5px]">
+              <span className="font-medium text-ink-secondary">{tr('Kết quả tổng thể', 'Overall status')}</span>
+              <StatusIndicator status={matchQuery.data.overallStatus} variant="header" />
+            </div>
+            <div className="erp-scroll overflow-x-auto rounded-[4px] border border-border">
+              <table className="w-full border-collapse text-left text-[12px]">
+                <thead className="border-b border-border bg-canvas text-[10.5px] font-semibold uppercase text-ink-secondary">
+                  <tr>
+                    <th className="px-3 py-2">{tr('Sản phẩm', 'Product')}</th>
+                    <th className="px-3 py-2 text-right">{tr('SL PO', 'PO Qty')}</th>
+                    <th className="px-3 py-2 text-right">{tr('SL nhập', 'GRN Qty')}</th>
+                    <th className="px-3 py-2 text-right">{tr('SL hóa đơn', 'Bill Qty')}</th>
+                    <th className="px-3 py-2 text-right">{tr('Giá PO', 'PO Price')}</th>
+                    <th className="px-3 py-2 text-right">{tr('Giá hóa đơn', 'Bill Price')}</th>
+                    <th className="px-3 py-2 text-right">{tr('Lệch giá %', 'Var %')}</th>
+                    <th className="px-3 py-2">{tr('Trạng thái', 'Status')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {matchQuery.data.lines.map((line) => (
+                    <tr key={line.lineNo} className="h-[38px]">
+                      <td className="px-3 py-1.5">
+                        <div className="font-medium text-ink">{line.sku}</div>
+                        <div className="max-w-[160px] truncate text-[11px] text-ink-muted">{line.productName}</div>
+                      </td>
+                      <td className="px-3 py-1.5 text-right tabular-nums">{Number(line.poQty)}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums">{Number(line.grnReceivedQty)}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums font-medium">{Number(line.billQty)}</td>
+                      <td className="px-3 py-1.5 text-right"><CurrencyText value={line.poUnitPrice} /></td>
+                      <td className="px-3 py-1.5 text-right"><CurrencyText value={line.billUnitPrice} /></td>
+                      <td className="px-3 py-1.5 text-right tabular-nums">{Number(line.priceVariancePct).toFixed(2)}%</td>
+                      <td className="px-3 py-1.5"><StatusIndicator status={line.lineStatus} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-[4px] border border-border bg-surface-muted px-4 py-6 text-center text-[12.5px] text-ink-muted">
+            {tr('Chưa thể tải dữ liệu đối chiếu 3 bên cho hóa đơn này.', 'Unable to load 3-way match details for this bill.')}
+          </div>
+        )}
       </SlideOverDrawer>
 
       <ConfirmActionDialog

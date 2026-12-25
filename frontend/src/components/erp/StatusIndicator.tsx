@@ -70,6 +70,18 @@ const STATUS_MAP: Record<string, StatusMeta> = {
   LOCKED: { vi: 'Đã khóa', en: 'Locked', dotClass: 'bg-status-danger' },
   INACTIVE: { vi: 'Ngừng hoạt động', en: 'Inactive', dotClass: 'bg-status-draft' },
   OVERDUE: { vi: 'Quá hạn', en: 'Overdue', dotClass: 'bg-status-danger' },
+  MATCHED: { vi: 'Khớp hoàn toàn', en: 'Matched', dotClass: 'bg-status-success' },
+  UNMATCHED: { vi: 'Chưa đối chiếu', en: 'Unmatched', dotClass: 'bg-status-draft' },
+  QTY_VARIANCE: { vi: 'Lệch số lượng', en: 'Qty Variance', dotClass: 'bg-status-danger' },
+  PRICE_VARIANCE: { vi: 'Lệch đơn giá', en: 'Price Variance', dotClass: 'bg-status-warning' },
+  BOTH_VARIANCE: { vi: 'Lệch SL & giá', en: 'Qty & Price Variance', dotClass: 'bg-status-danger' },
+  OVERRIDDEN: { vi: 'Đã duyệt ngoại lệ', en: 'Overridden', dotClass: 'bg-status-info' },
+  SUGGESTED: { vi: 'Gợi ý khớp', en: 'Suggested', dotClass: 'bg-status-info' },
+  RECONCILED: { vi: 'Đã đối chiếu', en: 'Reconciled', dotClass: 'bg-status-success' },
+  IGNORED: { vi: 'Bỏ qua', en: 'Ignored', dotClass: 'bg-status-draft' },
+  WARNING: { vi: 'Cảnh báo', en: 'Warning', dotClass: 'bg-status-warning' },
+  EXCEEDED: { vi: 'Vượt ngân sách', en: 'Exceeded', dotClass: 'bg-status-danger' },
+  OK: { vi: 'Trong hạn mức', en: 'Within Budget', dotClass: 'bg-status-success' },
 }
 
 interface StatusIndicatorProps {
