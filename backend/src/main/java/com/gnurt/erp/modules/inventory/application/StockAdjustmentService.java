@@ -19,6 +19,7 @@ import com.gnurt.erp.modules.inventory.infrastructure.StockBalanceRepository;
 import com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.ProductInfo;
 import com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.WarehouseInfo;
 import com.gnurt.erp.modules.masterdata.api.MasterDataFacade;
+import com.gnurt.erp.modules.approvals.api.ApprovalEngineFacade;
 import com.gnurt.erp.shared.audit.AuditLogEvent;
 import com.gnurt.erp.shared.exception.AppException;
 import com.gnurt.erp.shared.exception.ErrorCode;
@@ -65,18 +66,22 @@ public class StockAdjustmentService {
     private final DocumentSequenceService documentSequenceService;
     private final ApplicationEventPublisher events;
 
+    private final ApprovalEngineFacade approvalEngineFacade;
+
     public StockAdjustmentService(StockAdjustmentRepository adjustmentRepository,
                                   StockBalanceRepository balanceRepository,
                                   InventoryFacade inventoryFacade,
                                   MasterDataFacade masterDataFacade,
                                   DocumentSequenceService documentSequenceService,
-                                  ApplicationEventPublisher events) {
+                                  ApplicationEventPublisher events,
+                                  ApprovalEngineFacade approvalEngineFacade) {
         this.adjustmentRepository = adjustmentRepository;
         this.balanceRepository = balanceRepository;
         this.inventoryFacade = inventoryFacade;
         this.masterDataFacade = masterDataFacade;
         this.documentSequenceService = documentSequenceService;
         this.events = events;
+        this.approvalEngineFacade = approvalEngineFacade;
     }
 
     @Transactional(readOnly = true)
@@ -148,6 +153,8 @@ public class StockAdjustmentService {
         });
         adjustment.submit();
         adjustmentRepository.saveAndFlush(adjustment);
+        approvalEngineFacade.initiate("STOCK_ADJUSTMENT", adjustment.getId(),
+                adjustment.getAdjustmentNo(), BigDecimal.ZERO);
         events.publishEvent(AuditLogEvent.of("STOCK_ADJUSTMENT_SUBMIT", "STOCK_ADJUSTMENT", adjustment.getId(),
                 adjustment.getAdjustmentNo(), null, snapshot(adjustment)));
         return toResponse(adjustment);

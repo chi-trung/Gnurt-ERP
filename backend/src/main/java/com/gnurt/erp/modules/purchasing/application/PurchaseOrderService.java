@@ -12,6 +12,7 @@ import com.gnurt.erp.modules.purchasing.domain.PoStatus;
 import com.gnurt.erp.modules.purchasing.domain.PurchaseOrder;
 import com.gnurt.erp.modules.purchasing.domain.PurchaseOrderLine;
 import com.gnurt.erp.modules.purchasing.infrastructure.PurchaseOrderRepository;
+import com.gnurt.erp.modules.approvals.api.ApprovalEngineFacade;
 import com.gnurt.erp.shared.audit.AuditLogEvent;
 import com.gnurt.erp.shared.exception.AppException;
 import com.gnurt.erp.shared.exception.ErrorCode;
@@ -48,14 +49,18 @@ public class PurchaseOrderService {
     private final DocumentSequenceService documentSequenceService;
     private final ApplicationEventPublisher events;
 
+    private final ApprovalEngineFacade approvalEngineFacade;
+
     public PurchaseOrderService(PurchaseOrderRepository orderRepository,
                                 MasterDataFacade masterDataFacade,
                                 DocumentSequenceService documentSequenceService,
-                                ApplicationEventPublisher events) {
+                                ApplicationEventPublisher events,
+                                ApprovalEngineFacade approvalEngineFacade) {
         this.orderRepository = orderRepository;
         this.masterDataFacade = masterDataFacade;
         this.documentSequenceService = documentSequenceService;
         this.events = events;
+        this.approvalEngineFacade = approvalEngineFacade;
     }
 
     @Transactional(readOnly = true)
@@ -138,6 +143,7 @@ public class PurchaseOrderService {
         PurchaseOrder order = findOrder(id);
         order.submit();
         orderRepository.saveAndFlush(order);
+        approvalEngineFacade.initiate("PO", order.getId(), order.getPoNo(), order.getTotalAmount());
         events.publishEvent(AuditLogEvent.of("PURCHASE_ORDER_SUBMIT", "PURCHASE_ORDER", order.getId(),
                 order.getPoNo(), null, snapshot(order)));
         return toResponse(order);

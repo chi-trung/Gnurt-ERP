@@ -48,6 +48,7 @@ public final class IdentitySeedData {
             p("purchasing:po:approve", "Approve or reject purchase orders"),
             p("purchasing:bill:write", "Create and update supplier bills"),
             p("purchasing:bill:post", "Post supplier bills"),
+            p("purchasing:bill:override", "Override a 3-way match variance on supplier bills"),
 
             p("inventory:stock:read", "Read stock balances and ledger"),
             p("inventory:cost:read", "Read inventory cost and moving average cost"),
@@ -126,6 +127,7 @@ public final class IdentitySeedData {
                 "identity:audit:read",
                 "masterdata:product:read", "masterdata:partner:read", "masterdata:warehouse:manage",
                 "purchasing:pr:read", "purchasing:pr:approve", "purchasing:po:read", "purchasing:po:approve",
+                "purchasing:bill:override",
                 "inventory:stock:read", "inventory:cost:read", "inventory:adjustment:approve",
                 "sales:order:read", "sales:order:approve", "sales:return:approve",
                 "accounting:journal:read", "accounting:report:read",

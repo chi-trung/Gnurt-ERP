@@ -13,6 +13,7 @@ import com.gnurt.erp.modules.sales.domain.SalesOrder;
 import com.gnurt.erp.modules.sales.domain.SalesOrderLine;
 import com.gnurt.erp.modules.sales.domain.SalesOrderStatus;
 import com.gnurt.erp.modules.sales.infrastructure.SalesOrderRepository;
+import com.gnurt.erp.modules.approvals.api.ApprovalEngineFacade;
 import com.gnurt.erp.shared.audit.AuditLogEvent;
 import com.gnurt.erp.shared.exception.AppException;
 import com.gnurt.erp.shared.exception.ErrorCode;
@@ -52,16 +53,20 @@ public class SalesOrderService {
     private final DocumentSequenceService documentSequenceService;
     private final ApplicationEventPublisher events;
 
+    private final ApprovalEngineFacade approvalEngineFacade;
+
     public SalesOrderService(SalesOrderRepository orderRepository,
                              InventoryFacade inventoryFacade,
                              MasterDataFacade masterDataFacade,
                              DocumentSequenceService documentSequenceService,
-                             ApplicationEventPublisher events) {
+                             ApplicationEventPublisher events,
+                             ApprovalEngineFacade approvalEngineFacade) {
         this.orderRepository = orderRepository;
         this.inventoryFacade = inventoryFacade;
         this.masterDataFacade = masterDataFacade;
         this.documentSequenceService = documentSequenceService;
         this.events = events;
+        this.approvalEngineFacade = approvalEngineFacade;
     }
 
     @Transactional(readOnly = true)
@@ -147,6 +152,7 @@ public class SalesOrderService {
         SalesOrder order = findOrder(id);
         order.submit();
         orderRepository.saveAndFlush(order);
+        approvalEngineFacade.initiate("SO", order.getId(), order.getSoNo(), order.getTotalAmount());
         events.publishEvent(AuditLogEvent.of("SALES_ORDER_SUBMIT", "SALES_ORDER", order.getId(),
                 order.getSoNo(), null, snapshot(order)));
         return toResponse(order);

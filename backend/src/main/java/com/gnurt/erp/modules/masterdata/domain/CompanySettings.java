@@ -33,6 +33,9 @@ public class CompanySettings extends AuditableEntity {
     @Column(name = "logo_url", length = 512)
     private String logoUrl;
 
+    @Column(name = "three_way_price_tolerance_pct", nullable = false, precision = 7, scale = 4)
+    private java.math.BigDecimal threeWayPriceTolerancePct = new java.math.BigDecimal("2.0000");
+
     protected CompanySettings() {
         // JPA
     }
@@ -68,6 +71,14 @@ public class CompanySettings extends AuditableEntity {
 
     public String getLogoUrl() {
         return logoUrl;
+    }
+
+    public java.math.BigDecimal getThreeWayPriceTolerancePct() {
+        return threeWayPriceTolerancePct;
+    }
+
+    public void setThreeWayPriceTolerancePct(java.math.BigDecimal threeWayPriceTolerancePct) {
+        this.threeWayPriceTolerancePct = threeWayPriceTolerancePct;
     }
 
     /** Partial update: null fields are left untouched. */

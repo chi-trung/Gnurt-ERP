@@ -1,8 +1,12 @@
 package com.gnurt.erp.modules.purchasing.api;
 
 import com.gnurt.erp.modules.purchasing.api.dto.BillDtos.BillResponse;
+import com.gnurt.erp.modules.purchasing.api.dto.BillDtos.PostBillRequest;
 import com.gnurt.erp.modules.purchasing.api.dto.BillDtos.SaveBillRequest;
+import com.gnurt.erp.modules.purchasing.api.dto.BillDtos.ThreeWayMatchResponse;
 import com.gnurt.erp.modules.purchasing.application.SupplierBillService;
+import com.gnurt.erp.modules.purchasing.application.ThreeWayMatchService;
+import org.springframework.security.core.Authentication;
 import com.gnurt.erp.modules.purchasing.domain.BillStatus;
 import com.gnurt.erp.shared.web.ApiResponse;
 import com.gnurt.erp.shared.web.PageResponse;
@@ -32,9 +36,12 @@ import java.util.UUID;
 public class SupplierBillController {
 
     private final SupplierBillService billService;
+    private final ThreeWayMatchService threeWayMatchService;
 
-    public SupplierBillController(SupplierBillService billService) {
+    public SupplierBillController(SupplierBillService billService,
+                                  ThreeWayMatchService threeWayMatchService) {
         this.billService = billService;
+        this.threeWayMatchService = threeWayMatchService;
     }
 
     @GetMapping
@@ -70,11 +77,31 @@ public class SupplierBillController {
         return ApiResponse.ok(billService.update(id, request));
     }
 
+    @GetMapping("/{id}/three-way-match")
+    @PreAuthorize("hasAnyAuthority('purchasing:po:read','purchasing:bill:write','purchasing:bill:post','purchasing:bill:read')")
+    @Operation(summary = "Inspect the 3-way match (PO vs GRN vs Bill) for a supplier bill")
+    public ApiResponse<ThreeWayMatchResponse> threeWayMatch(@PathVariable UUID id) {
+        return ApiResponse.ok(threeWayMatchService.evaluate(id));
+    }
+
     @PostMapping("/{id}/post")
     @PreAuthorize("hasAuthority('purchasing:bill:post')")
-    @Operation(summary = "Post the bill: DR 2020 + DR 1310 / CR 2010 journal entry")
-    public ApiResponse<BillResponse> post(@PathVariable UUID id) {
-        return ApiResponse.ok(billService.post(id));
+    @Operation(summary = "Post the bill after 3-way matching (optional overrideMismatch + overrideReason require purchasing:bill:override)")
+    public ApiResponse<BillResponse> post(@PathVariable UUID id,
+                                          @RequestBody(required = false) PostBillRequest request,
+                                          Authentication authentication) {
+        UUID actorId = null;
+        boolean canOverride = false;
+        if (authentication != null) {
+            try {
+                actorId = UUID.fromString(authentication.getName());
+            } catch (IllegalArgumentException ignored) {
+                actorId = null;
+            }
+            canOverride = authentication.getAuthorities().stream()
+                    .anyMatch(a -> "purchasing:bill:override".equals(a.getAuthority()));
+        }
+        return ApiResponse.ok(billService.post(id, request, actorId, canOverride));
     }
 
     @PostMapping("/{id}/cancel")
