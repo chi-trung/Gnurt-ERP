@@ -13,23 +13,31 @@ const RequisitionsPage = lazy(() => import('@/modules/purchasing/RequisitionsPag
 const PurchaseOrdersPage = lazy(() => import('@/modules/purchasing/PurchaseOrdersPage').then((m) => ({ default: m.PurchaseOrdersPage })))
 const PurchaseOrderFormPage = lazy(() => import('@/modules/purchasing/PurchaseOrderFormPage').then((m) => ({ default: m.PurchaseOrderFormPage })))
 const SupplierBillsPage = lazy(() => import('@/modules/purchasing/SupplierBillsPage').then((m) => ({ default: m.SupplierBillsPage })))
+const RfqsPage = lazy(() => import('@/modules/purchasing/RfqsPage').then((m) => ({ default: m.RfqsPage })))
 
 const QuotationsPage = lazy(() => import('@/modules/sales/QuotationsPage').then((m) => ({ default: m.QuotationsPage })))
 const SalesOrdersPage = lazy(() => import('@/modules/sales/SalesOrdersPage').then((m) => ({ default: m.SalesOrdersPage })))
 const DeliveryOrdersPage = lazy(() => import('@/modules/sales/DeliveryOrdersPage').then((m) => ({ default: m.DeliveryOrdersPage })))
 const SalesInvoicesPage = lazy(() => import('@/modules/sales/SalesInvoicesPage').then((m) => ({ default: m.SalesInvoicesPage })))
 const SalesReturnsPage = lazy(() => import('@/modules/sales/SalesReturnsPage').then((m) => ({ default: m.SalesReturnsPage })))
+const PriceListsPage = lazy(() => import('@/modules/sales/PriceListsPage').then((m) => ({ default: m.PriceListsPage })))
 
 const StockBalancesPage = lazy(() => import('@/modules/inventory/StockBalancesPage').then((m) => ({ default: m.StockBalancesPage })))
 const StockLedgerPage = lazy(() => import('@/modules/inventory/StockLedgerPage').then((m) => ({ default: m.StockLedgerPage })))
 const GrnsPage = lazy(() => import('@/modules/inventory/GrnsPage').then((m) => ({ default: m.GrnsPage })))
 const TransfersPage = lazy(() => import('@/modules/inventory/TransfersPage').then((m) => ({ default: m.TransfersPage })))
 const AdjustmentsPage = lazy(() => import('@/modules/inventory/AdjustmentsPage').then((m) => ({ default: m.AdjustmentsPage })))
+const ReorderSuggestionsPage = lazy(() => import('@/modules/inventory/ReorderSuggestionsPage').then((m) => ({ default: m.ReorderSuggestionsPage })))
+const SerialWarrantyPage = lazy(() => import('@/modules/inventory/SerialWarrantyPage').then((m) => ({ default: m.SerialWarrantyPage })))
 
 const JournalEntriesPage = lazy(() => import('@/modules/accounting/JournalEntriesPage').then((m) => ({ default: m.JournalEntriesPage })))
 const PaymentsPage = lazy(() => import('@/modules/accounting/PaymentsPage').then((m) => ({ default: m.PaymentsPage })))
 const FiscalPeriodsPage = lazy(() => import('@/modules/accounting/FiscalPeriodsPage').then((m) => ({ default: m.FiscalPeriodsPage })))
 const FinancialReportsPage = lazy(() => import('@/modules/accounting/FinancialReportsPage').then((m) => ({ default: m.FinancialReportsPage })))
+const BankReconciliationPage = lazy(() => import('@/modules/accounting/BankReconciliationPage').then((m) => ({ default: m.BankReconciliationPage })))
+const BudgetsPage = lazy(() => import('@/modules/accounting/BudgetsPage').then((m) => ({ default: m.BudgetsPage })))
+
+const TraceabilityPage = lazy(() => import('@/modules/reporting/TraceabilityPage').then((m) => ({ default: m.TraceabilityPage })))
 
 const EmployeesPage = lazy(() => import('@/modules/hrm/EmployeesPage').then((m) => ({ default: m.EmployeesPage })))
 const AttendanceLeavePage = lazy(() => import('@/modules/hrm/AttendanceLeavePage').then((m) => ({ default: m.AttendanceLeavePage })))
@@ -43,6 +51,7 @@ const AccountsPage = lazy(() => import('@/modules/masterdata/AccountsPage').then
 
 const UsersPage = lazy(() => import('@/modules/admin/UsersPage').then((m) => ({ default: m.UsersPage })))
 const RolesPage = lazy(() => import('@/modules/admin/RolesPage').then((m) => ({ default: m.RolesPage })))
+const ApprovalRulesPage = lazy(() => import('@/modules/admin/ApprovalRulesPage').then((m) => ({ default: m.ApprovalRulesPage })))
 const AuditLogsPage = lazy(() => import('@/modules/admin/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage })))
 
 const queryClient = new QueryClient({
@@ -91,14 +100,17 @@ export function App() {
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/approvals" element={<ApprovalsInboxPage />} />
+              <Route path="/reporting/traceability" element={<TraceabilityPage />} />
 
               <Route path="/purchasing/requisitions" element={<RequisitionsPage />} />
+              <Route path="/purchasing/rfqs" element={<RfqsPage />} />
               <Route path="/purchasing/orders" element={<PurchaseOrdersPage />} />
               <Route path="/purchasing/orders/:id" element={<PurchaseOrderFormPage />} />
               <Route path="/purchasing/bills" element={<SupplierBillsPage />} />
               <Route path="/purchasing/*" element={<Navigate to="/purchasing/orders" replace />} />
 
               <Route path="/sales/quotations" element={<QuotationsPage />} />
+              <Route path="/sales/price-lists" element={<PriceListsPage />} />
               <Route path="/sales/orders" element={<SalesOrdersPage />} />
               <Route path="/sales/deliveries" element={<DeliveryOrdersPage />} />
               <Route path="/sales/invoices" element={<SalesInvoicesPage />} />
@@ -110,10 +122,14 @@ export function App() {
               <Route path="/inventory/grns" element={<GrnsPage />} />
               <Route path="/inventory/transfers" element={<TransfersPage />} />
               <Route path="/inventory/adjustments" element={<AdjustmentsPage />} />
+              <Route path="/inventory/reorder" element={<ReorderSuggestionsPage />} />
+              <Route path="/inventory/serials" element={<SerialWarrantyPage />} />
               <Route path="/inventory/*" element={<Navigate to="/inventory/balances" replace />} />
 
               <Route path="/accounting/journals" element={<JournalEntriesPage />} />
               <Route path="/accounting/payments" element={<PaymentsPage />} />
+              <Route path="/accounting/bank-reconciliation" element={<BankReconciliationPage />} />
+              <Route path="/accounting/budgets" element={<BudgetsPage />} />
               <Route path="/accounting/periods" element={<FiscalPeriodsPage />} />
               <Route path="/accounting/reports" element={<FinancialReportsPage />} />
               <Route path="/accounting/*" element={<Navigate to="/accounting/journals" replace />} />
@@ -132,6 +148,7 @@ export function App() {
 
               <Route path="/admin/users" element={<UsersPage />} />
               <Route path="/admin/roles" element={<RolesPage />} />
+              <Route path="/admin/approval-rules" element={<ApprovalRulesPage />} />
               <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
               <Route path="/admin/*" element={<Navigate to="/admin/users" replace />} />
 
