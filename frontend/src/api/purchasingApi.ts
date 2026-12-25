@@ -151,6 +151,31 @@ export interface DocListParams {
   status?: string
 }
 
+export interface ThreeWayMatchLineDto {
+  lineNo: number
+  productId: string
+  sku: string
+  productName: string
+  poQty: string | number
+  poUnitPrice: string | number
+  grnReceivedQty: string | number
+  previouslyBilledQty: string | number
+  billQty: string | number
+  billUnitPrice: string | number
+  qtyVariance: string | number
+  priceVariancePct: string | number
+  lineStatus: string
+}
+
+export interface ThreeWayMatchDto {
+  billId: string
+  billNo: string
+  poNo?: string | null
+  tolerancePct: string | number
+  overallStatus: string
+  lines: ThreeWayMatchLineDto[]
+}
+
 export const purchasingApi = {
   async listDepartments(): Promise<DepartmentRefDto[]> {
     const { data } = await http.get<ApiResponse<DepartmentRefDto[]>>('/masterdata/departments')
@@ -264,9 +289,20 @@ export const purchasingApi = {
     return data.data
   },
 
-  async postBill(id: string): Promise<SupplierBillDto> {
+  async postBill(
+    id: string,
+    payload?: { overrideMismatch?: boolean; overrideReason?: string },
+  ): Promise<SupplierBillDto> {
     const { data } = await http.post<ApiResponse<SupplierBillDto>>(
       `/purchasing/bills/${id}/post`,
+      payload ?? {},
+    )
+    return data.data
+  },
+
+  async getThreeWayMatch(id: string): Promise<ThreeWayMatchDto> {
+    const { data } = await http.get<ApiResponse<ThreeWayMatchDto>>(
+      `/purchasing/bills/${id}/three-way-match`,
     )
     return data.data
   },
