@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import dayjs from 'dayjs'
-import { Plus, RotateCcw, Scale, Search, Trash2 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { GitBranch, Plus, RotateCcw, Scale, Search, Trash2 } from 'lucide-react'
 import { extractApiErrorMessage } from '@/api/http'
 import { masterdataApi } from '@/api/masterdataApi'
 import {
@@ -42,6 +43,7 @@ function emptyBillLine(defaultTaxRate: number): BillFormLine {
 
 export function SupplierBillsPage() {
   const tr = useTr()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -325,9 +327,20 @@ export function SupplierBillsPage() {
         id: 'actions',
         header: 'Actions',
         enableSorting: false,
-        meta: { minWidth: 165, align: 'right' },
+        meta: { minWidth: 230, align: 'right' },
         cell: ({ row }) => (
-          <div className="flex items-center justify-end gap-1.5">
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() =>
+                navigate(`/reporting/traceability?entityType=BILL&entityId=${row.original.id}`)
+              }
+              title={tr('Truy vết chứng từ', 'Trace document lineage')}
+            >
+              <GitBranch className="h-3.5 w-3.5" strokeWidth={1.7} />
+              {tr('Truy vết', 'Trace')}
+            </Button>
             {row.original.poNo && (
               <Button
                 size="xs"
@@ -350,7 +363,7 @@ export function SupplierBillsPage() {
         ),
       },
     ],
-    [tr],
+    [tr, navigate],
   )
 
   const parsedError = query.error ? extractApiErrorMessage(query.error) : null
