@@ -21,7 +21,8 @@ export interface UpsertUserPayload {
   fullName: string
   phone?: string
   password?: string
-  branchId: string
+  branchId?: string
+  departmentId?: string
   roleCodes: string[]
 }
 

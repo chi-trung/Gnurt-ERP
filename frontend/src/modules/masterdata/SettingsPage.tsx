@@ -4,13 +4,16 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { extractApiErrorMessage } from '@/api/http'
 import { masterdataApi, type SimpleMasterDto } from '@/api/masterdataApi'
 import { DataTable, StatusIndicator } from '@/components/erp'
+import { translateCategoryName } from '@/i18n/referenceVi'
 import { useTr } from '@/i18n/useTr'
+import { useLocaleStore } from '@/stores/localeStore'
 import { cn } from '@/lib/utils'
 
 type RefTab = 'CATEGORIES' | 'UOMS' | 'TAXES'
 
 export function SettingsPage() {
   const tr = useTr()
+  const locale = useLocaleStore((s) => s.locale)
   const [tab, setTab] = useState<RefTab>('CATEGORIES')
 
   const query = useQuery({
@@ -38,7 +41,13 @@ export function SettingsPage() {
       {
         accessorKey: 'name',
         header: 'Name',
-        cell: ({ row }) => <span className="font-medium text-ink">{row.original.name}</span>,
+        cell: ({ row }) => (
+          <span className="font-medium text-ink">
+            {tab === 'CATEGORIES'
+              ? translateCategoryName(row.original.name, locale)
+              : row.original.name}
+          </span>
+        ),
         meta: { minWidth: 220 },
       },
     ]
@@ -64,7 +73,7 @@ export function SettingsPage() {
     })
 
     return cols
-  }, [tab])
+  }, [tab, locale])
 
   const parsedError = query.error ? extractApiErrorMessage(query.error) : null
 

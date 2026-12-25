@@ -183,6 +183,7 @@ const COLUMN_HEADERS_VI: Record<string, string> = {
   'Gross Total': 'Tổng thu nhập',
   'Deductions': 'Khấu trừ',
   'Net Payout': 'Thực lãnh',
+  'IP': 'Địa chỉ IP',
 }
 
 export function translateHeader(header: string, locale: Locale): string {
@@ -199,7 +200,7 @@ export const UI_TEXT = {
     retry: 'Thử lại',
     refresh: 'Làm mới',
     apiOfflineTitle: 'Máy chủ API chưa sẵn sàng',
-    apiOfflineHint: 'Hãy khởi động backend (:8080) để tải dữ liệu thật.',
+    apiOfflineHint: 'Hãy khởi động máy chủ backend (:8080) để tải dữ liệu thật.',
     cancel: 'Hủy',
     confirm: 'Xác nhận',
     showing: 'Hiển thị',
@@ -208,7 +209,7 @@ export const UI_TEXT = {
     prev: 'Trước',
     next: 'Sau',
     dashboardTitle: 'Bảng điều khiển điều hành',
-    dashboardSub: 'Tổng hợp tài chính & vận hành thời gian thực của Gnurt Distribution Co., Ltd.',
+    dashboardSub: 'Tổng hợp tài chính & vận hành thời gian thực của Công ty TNHH Phân phối Gnurt.',
     kpiRevenue: 'Doanh thu tháng này',
     kpiRevenueSub: 'Từ hóa đơn bán đã ghi sổ',
     kpiCogs: 'Giá vốn hàng bán',
@@ -300,3 +301,68 @@ export const UI_TEXT = {
     loginMissing: 'Please enter both your corporate email and password.',
   },
 } as const
+
+export const ENUM_LABELS_VI: Record<string, string> = {
+  // Account types & normal balance
+  ASSET: 'Tài sản',
+  LIABILITY: 'Nợ phải trả',
+  EQUITY: 'Vốn chủ sở hữu',
+  REVENUE: 'Doanh thu',
+  EXPENSE: 'Chi phí',
+  DEBIT: 'Nợ',
+  CREDIT: 'Có',
+  // Journal source types
+  MANUAL: 'Bút toán tay',
+  OPENING: 'Số dư đầu kỳ',
+  ADJUSTMENT: 'Điều chỉnh kho',
+  INVOICE: 'Hóa đơn bán hàng',
+  SALES_INVOICE: 'Hóa đơn bán hàng',
+  BILL: 'Hóa đơn nhà cung cấp',
+  SUPPLIER_BILL: 'Hóa đơn nhà cung cấp',
+  GRN: 'Phiếu nhập kho',
+  DO: 'Phiếu xuất kho',
+  DELIVERY_ORDER: 'Phiếu xuất kho',
+  SALES_RETURN: 'Phiếu trả hàng',
+  PAYMENT: 'Phiếu thu / chi',
+  PAYROLL: 'Bảng lương',
+  STOCK_ADJUSTMENT: 'Điều chỉnh kho',
+  REVERSAL: 'Đảo bút toán',
+  // Approval document types
+  PR: 'Yêu cầu mua hàng',
+  PO: 'Đơn đặt mua hàng',
+  SO: 'Đơn đặt bán hàng',
+  QT: 'Báo giá khách hàng',
+  PURCHASE_REQUISITION: 'Yêu cầu mua hàng',
+  PURCHASE_ORDER: 'Đơn đặt mua hàng',
+  SALES_ORDER: 'Đơn đặt bán hàng',
+  LEAVE_REQUEST: 'Đơn nghỉ phép',
+  LEAVE: 'Đơn nghỉ phép',
+  // Payment methods & types
+  BANK_TRANSFER: 'Chuyển khoản ngân hàng',
+  CASH: 'Tiền mặt',
+  RECEIPT: 'Phiếu thu',
+  CARD: 'Thẻ',
+  // Leave types
+  ANNUAL: 'Nghỉ phép năm',
+  SICK: 'Nghỉ ốm',
+  UNPAID: 'Nghỉ không lương',
+  MATERNITY: 'Nghỉ thai sản',
+  OTHER: 'Khác',
+  // Inventory movement types
+  IN: 'Nhập kho',
+  OUT: 'Xuất kho',
+  RESERVE: 'Giữ chỗ',
+  RELEASE: 'Giải phóng giữ chỗ',
+  TRANSFER_IN: 'Nhận chuyển kho',
+  TRANSFER_OUT: 'Xuất chuyển kho',
+  ADJUST_IN: 'Điều chỉnh tăng',
+  ADJUST_OUT: 'Điều chỉnh giảm',
+  RETURN_IN: 'Nhập hàng trả lại',
+  RETURN_OUT: 'Xuất trả nhà cung cấp',
+}
+
+export function translateEnum(value: string | null | undefined, locale: Locale): string {
+  if (!value) return '—'
+  if (locale === 'en') return value.replace(/_/g, ' ')
+  return ENUM_LABELS_VI[value.toUpperCase()] ?? value.replace(/_/g, ' ')
+}

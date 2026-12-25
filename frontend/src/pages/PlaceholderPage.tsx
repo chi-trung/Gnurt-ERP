@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom'
+import { useTr } from '@/i18n/useTr'
 
 interface PlaceholderPageProps {
   title: string
@@ -11,6 +12,7 @@ export function PlaceholderPage({
   description,
   issueRef,
 }: PlaceholderPageProps) {
+  const tr = useTr()
   const { pathname } = useLocation()
 
   return (
@@ -33,25 +35,25 @@ export function PlaceholderPage({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-              Route
+              {tr('Đường dẫn', 'Route')}
             </div>
             <div className="mt-1 font-mono text-[12px] text-ink">{pathname}</div>
           </div>
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-              Company Context
+              {tr('Đơn vị', 'Company Context')}
             </div>
             <div className="mt-1 text-[13px] text-ink">
-              Gnurt Distribution Co., Ltd.
+              {tr('Công ty TNHH Phân phối Gnurt', 'Gnurt Distribution Co., Ltd.')}
             </div>
           </div>
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-              Status
+              {tr('Trạng thái', 'Status')}
             </div>
             <div className="mt-1 flex items-center gap-1.5 text-[13px] text-ink">
               <span className="h-1.5 w-1.5 rounded-full bg-status-draft" />
-              <span>Awaiting module implementation</span>
+              <span>{tr('Đang chờ triển khai mô-đun', 'Awaiting module implementation')}</span>
             </div>
           </div>
         </div>

@@ -4,6 +4,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -107,6 +109,64 @@ const WAREHOUSE_META = [
   { code: 'WH-HN-01', nameVi: 'Kho Cầu Giấy', nameEn: 'Cau Giay', branchVi: 'Hà Nội', branchEn: 'Hanoi', bar: 'bg-[#15803d]' },
 ]
 
+function formatShortVnd(value: number, isVi: boolean): string {
+  const abs = Math.abs(value)
+  if (abs >= 1_000_000_000) {
+    const n = (value / 1_000_000_000).toLocaleString(isVi ? 'vi-VN' : 'en-US', { maximumFractionDigits: 1 })
+    return isVi ? `${n} tỷ` : `${n}B`
+  }
+  if (abs >= 1_000_000) {
+    const n = (value / 1_000_000).toLocaleString(isVi ? 'vi-VN' : 'en-US', { maximumFractionDigits: 1 })
+    return isVi ? `${n} tr` : `${n}M`
+  }
+  if (abs >= 1_000) {
+    const n = (value / 1_000).toLocaleString(isVi ? 'vi-VN' : 'en-US', { maximumFractionDigits: 0 })
+    return isVi ? `${n} k` : `${n}K`
+  }
+  return value.toLocaleString(isVi ? 'vi-VN' : 'en-US')
+}
+
+function formatFullVnd(value: number, isVi: boolean): string {
+  return `${Math.round(value).toLocaleString(isVi ? 'vi-VN' : 'en-US')} ₫`
+}
+
+interface FinanceBarDatum {
+  key: 'revenue' | 'cogs' | 'profit'
+  label: string
+  value: number
+  ratio: number
+  color: string
+  softBg: string
+}
+
+interface FinanceTooltipProps {
+  active?: boolean
+  payload?: Array<{ payload: FinanceBarDatum }>
+  isVi: boolean
+}
+
+function FinanceTooltip({ active, payload, isVi }: FinanceTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null
+  const item = payload[0].payload
+  return (
+    <div className="min-w-[190px] rounded-[6px] border border-border-strong bg-surface px-3.5 py-2.5 shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
+      <div className="flex items-center gap-2 text-[11.5px] font-medium text-ink-secondary">
+        <span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: item.color }} />
+        <span>{item.label}</span>
+      </div>
+      <div className="mt-1 text-[15px] font-semibold tabular-nums text-ink">
+        {formatFullVnd(item.value, isVi)}
+      </div>
+      <div className="mt-0.5 text-[11px] tabular-nums text-ink-muted">
+        {isVi ? 'Tỷ trọng trên doanh thu:' : 'Share of revenue:'}{' '}
+        <span className="font-medium text-ink-secondary">
+          {item.ratio.toLocaleString(isVi ? 'vi-VN' : 'en-US', { maximumFractionDigits: 1 })}%
+        </span>
+      </div>
+    </div>
+  )
+}
+
 export function DashboardPage() {
   const locale = useLocaleStore((s) => s.locale)
   const t = UI_TEXT[locale]
@@ -125,13 +185,37 @@ export function DashboardPage() {
   const o2cActive = hasLiveData ? (Number(summary?.revenueMtd ?? 0) > 0 ? 3 : 1) : 0
   const glActive = hasLiveData ? (Number(summary?.grossProfitMtd ?? 0) !== 0 ? 3 : 0) : 0
 
-  const chartData = hasLiveData
+  const revenueMtd = Number(summary?.revenueMtd ?? 0)
+  const cogsMtd = Number(summary?.cogsMtd ?? 0)
+  const grossProfitMtd = Number(summary?.grossProfitMtd ?? 0)
+  const cogsRatio = revenueMtd > 0 ? Math.min(100, Math.max(0, (cogsMtd / revenueMtd) * 100)) : 0
+  const grossMargin = revenueMtd > 0 ? (grossProfitMtd / revenueMtd) * 100 : 0
+
+  const chartData: FinanceBarDatum[] = hasLiveData
     ? [
         {
-          name: isVi ? 'Tháng này' : 'MTD',
-          revenue: Number(summary?.revenueMtd ?? 0),
-          cogs: Number(summary?.cogsMtd ?? 0),
-          profit: Number(summary?.grossProfitMtd ?? 0),
+          key: 'revenue',
+          label: isVi ? 'Doanh thu' : 'Revenue',
+          value: revenueMtd,
+          ratio: revenueMtd > 0 ? 100 : 0,
+          color: '#1d4e89',
+          softBg: '#eff6ff',
+        },
+        {
+          key: 'cogs',
+          label: isVi ? 'Giá vốn hàng bán' : 'Cost of Goods Sold',
+          value: cogsMtd,
+          ratio: cogsRatio,
+          color: '#64748b',
+          softBg: '#f1f5f9',
+        },
+        {
+          key: 'profit',
+          label: isVi ? 'Lợi nhuận gộp' : 'Gross Profit',
+          value: grossProfitMtd,
+          ratio: Math.max(0, grossMargin),
+          color: '#15803d',
+          softBg: '#f0fdf4',
         },
       ]
     : []
@@ -356,34 +440,113 @@ export function DashboardPage() {
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           {/* Revenue / COGS / Gross Profit Chart (2 cols) */}
           <div className="overflow-hidden rounded-[6px] border border-border bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.03)] xl:col-span-2">
-            <div className="flex items-center justify-between border-b border-border bg-surface-muted px-4 py-2.5">
-              <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-secondary">
-                {isVi ? 'Doanh thu · Giá vốn · Lợi nhuận gộp' : 'Revenue · COGS · Gross Profit'}
-              </span>
-              <div className="flex items-center gap-3 text-[11px] text-ink-secondary">
-                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-[2px] bg-[#1d4e89]" />{isVi ? 'Doanh thu' : 'Revenue'}</span>
-                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-[2px] bg-[#64748b]" />{isVi ? 'Giá vốn' : 'COGS'}</span>
-                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-[2px] bg-[#15803d]" />{isVi ? 'Lãi gộp' : 'Profit'}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-muted px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-secondary">
+                  {isVi ? 'Doanh thu · Giá vốn · Lợi nhuận gộp (Tháng này)' : 'Revenue · COGS · Gross Profit (MTD)'}
+                </span>
               </div>
+              {hasLiveData && (
+                <span className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#bbf7d0] bg-[#f0fdf4] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[#15803d]">
+                  <TrendingUp className="h-3 w-3" strokeWidth={2} />
+                  {isVi ? 'Biên lãi gộp:' : 'Gross margin:'}{' '}
+                  {grossMargin.toLocaleString(isVi ? 'vi-VN' : 'en-US', { maximumFractionDigits: 1 })}%
+                </span>
+              )}
             </div>
-            <div className="h-[260px] p-4">
+
+            <div className="p-4">
               {chartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} barGap={8}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                    <Tooltip />
-                    <Bar dataKey="revenue" fill="#1d4e89" radius={[3, 3, 0, 0]} maxBarSize={42} />
-                    <Bar dataKey="cogs" fill="#64748b" radius={[3, 3, 0, 0]} maxBarSize={42} />
-                    <Bar dataKey="profit" fill="#15803d" radius={[3, 3, 0, 0]} maxBarSize={42} />
-                  </BarChart>
-                </ResponsiveContainer>
+                <div className="space-y-4">
+                  {/* Chart with no black focus border, custom VI tooltip, compact Y-axis & direct bar labels */}
+                  <div className="h-[220px] w-full [&_svg]:outline-none [&_.recharts-wrapper]:outline-none">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={chartData}
+                        margin={{ top: 24, right: 20, left: 4, bottom: 4 }}
+                        barCategoryGap="28%"
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e9f0" vertical={false} />
+                        <XAxis
+                          dataKey="label"
+                          tick={{ fontSize: 12, fill: '#334155', fontWeight: 500 }}
+                          axisLine={{ stroke: '#e2e8f0' }}
+                          tickLine={false}
+                          dy={6}
+                        />
+                        <YAxis
+                          tickFormatter={(v: number) => formatShortVnd(v, isVi)}
+                          tick={{ fontSize: 11, fill: '#64748b' }}
+                          axisLine={false}
+                          tickLine={false}
+                          width={58}
+                        />
+                        <Tooltip
+                          cursor={{ fill: 'rgba(29, 78, 137, 0.045)', radius: 4 }}
+                          content={<FinanceTooltip isVi={isVi} />}
+                        />
+                        <Bar dataKey="value" radius={[5, 5, 0, 0]} maxBarSize={76} isAnimationActive={false}>
+                          {chartData.map((entry) => (
+                            <Cell key={entry.key} fill={entry.color} />
+                          ))}
+                          <LabelList
+                            dataKey="value"
+                            position="top"
+                            formatter={(v: unknown) => formatShortVnd(Number(v ?? 0), isVi)}
+                            style={{ fontSize: 12, fontWeight: 600, fill: '#0f172a' }}
+                          />
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+
+                  {/* Clean cost vs profit proportion bar */}
+                  <div className="space-y-2 border-t border-border pt-3">
+                    <div className="flex items-center justify-between text-[11px] text-ink-muted">
+                      <span>{isVi ? 'Cơ cấu trên doanh thu' : 'Revenue breakdown'}</span>
+                      <span className="tabular-nums">
+                        {isVi
+                          ? `Giá vốn ${cogsRatio.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}% · Lãi gộp ${Math.max(0, grossMargin).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
+                          : `COGS ${cogsRatio.toFixed(1)}% · Profit ${Math.max(0, grossMargin).toFixed(1)}%`}
+                      </span>
+                    </div>
+                    <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+                      <div
+                        className="h-full bg-[#64748b] transition-all"
+                        style={{ width: `${cogsRatio}%` }}
+                      />
+                      <div
+                        className="h-full bg-[#15803d] transition-all"
+                        style={{ width: `${Math.max(0, Math.min(100 - cogsRatio, grossMargin))}%` }}
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 pt-1">
+                      {chartData.map((item) => (
+                        <div
+                          key={item.key}
+                          className="rounded-[4px] border border-border px-3 py-2"
+                          style={{ backgroundColor: item.softBg }}
+                        >
+                          <div className="flex items-center gap-1.5 text-[11px] text-ink-secondary">
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-[2px]"
+                              style={{ backgroundColor: item.color }}
+                            />
+                            <span className="truncate">{item.label}</span>
+                          </div>
+                          <div className="mt-0.5 text-[13px] font-semibold tabular-nums text-ink">
+                            {formatFullVnd(item.value, isVi)}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               ) : (
-                <div className="flex h-full flex-col items-center justify-center rounded-[4px] border border-dashed border-border-strong bg-surface-muted/40 text-center">
+                <div className="flex h-[240px] flex-col items-center justify-center rounded-[4px] border border-dashed border-border-strong bg-surface-muted/40 text-center">
                   <BarChart3 className="h-8 w-8 text-ink-muted/50" strokeWidth={1.5} />
                   <p className="mt-2 text-[12.5px] font-medium text-ink-secondary">
-                    {isVi ? 'Biểu đồ tự hiển thị khi kết nối API #14' : 'Chart renders live once Reporting API #14 connects'}
+                    {isVi ? 'Biểu đồ tự hiển thị khi kết nối máy chủ báo cáo' : 'Chart renders live once Reporting API connects'}
                   </p>
                 </div>
               )}
@@ -454,7 +617,7 @@ export function DashboardPage() {
                 <thead className="border-b border-border text-[11px] font-semibold uppercase text-ink-muted">
                   <tr>
                     <th className="px-4 py-2">{t.warehouse}</th>
-                    <th className="px-4 py-2">SKU</th>
+                    <th className="px-4 py-2">{isVi ? 'Mã sản phẩm' : 'SKU'}</th>
                     <th className="px-4 py-2 text-right">{t.available}</th>
                     <th className="px-4 py-2 text-right">{t.min}</th>
                   </tr>

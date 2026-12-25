@@ -44,13 +44,13 @@ export function FiscalPeriodsPage() {
             <PermissionGate permission="accounting:period:manage">
               <Button size="xs" variant="dangerOutline" onClick={() => setTarget(row.original)}>
                 <Lock className="h-3 w-3" strokeWidth={1.7} />
-                Close Period
+                {tr('Đóng kỳ', 'Close Period')}
               </Button>
             </PermissionGate>
           ) : null,
       },
     ],
-    [],
+    [tr],
   )
 
   const parsedError = query.error ? extractApiErrorMessage(query.error) : null
@@ -79,9 +79,12 @@ export function FiscalPeriodsPage() {
 
       <ConfirmActionDialog
         open={Boolean(target)}
-        title={`Close Fiscal Period ${target?.code}?`}
-        impactSummary={`Blocks all GRN, DO, Invoice, Bill, Payment, and Journal postings dated inside ${target?.code}.`}
-        confirmLabel="Close Period"
+        title={tr(`Đóng kỳ kế toán ${target?.code}?`, `Close Fiscal Period ${target?.code}?`)}
+        impactSummary={tr(
+          `Khóa toàn bộ giao dịch nhập kho, xuất kho, hóa đơn, thu chi và bút toán có ngày hạch toán trong kỳ ${target?.code}.`,
+          `Blocks all GRN, DO, Invoice, Bill, Payment, and Journal postings dated inside ${target?.code}.`,
+        )}
+        confirmLabel={tr('Đóng kỳ kế toán', 'Close Period')}
         tone="danger"
         reasonRequired
         typedConfirmValue={target?.code}

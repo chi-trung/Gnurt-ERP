@@ -4,13 +4,32 @@ import type { ApiResponse, PageResponse } from './types'
 export interface EmployeeDto {
   id: string
   employeeCode: string
+  userId?: string
   fullName: string
   email: string
+  phone?: string
+  departmentId?: string
   departmentName: string
+  branchId?: string
   branchCode: string
   positionTitle: string
+  hireDate?: string
   baseSalary: string | number
   status: 'ACTIVE' | 'INACTIVE' | 'TERMINATED'
+}
+
+export interface CreateEmployeePayload {
+  employeeCode: string
+  userId?: string
+  fullName: string
+  email: string
+  phone?: string
+  departmentId?: string
+  branchId?: string
+  positionTitle?: string
+  hireDate?: string
+  baseSalary: number
+  status?: 'ACTIVE' | 'INACTIVE' | 'TERMINATED'
 }
 
 export interface LeaveRequestDto {
@@ -35,9 +54,18 @@ export interface PayrollRunDto {
   status: string
 }
 
+export interface GeneratePayrollRequest {
+  periodMonth: string
+}
+
 export const hrmApi = {
   async listEmployees(params: { page: number; size: number; search?: string }): Promise<PageResponse<EmployeeDto>> {
     const { data } = await http.get<ApiResponse<PageResponse<EmployeeDto>>>('/hrm/employees', { params })
+    return data.data
+  },
+
+  async createEmployee(payload: CreateEmployeePayload): Promise<EmployeeDto> {
+    const { data } = await http.post<ApiResponse<EmployeeDto>>('/hrm/employees', payload)
     return data.data
   },
 
@@ -58,6 +86,11 @@ export const hrmApi = {
 
   async listPayrollRuns(): Promise<PayrollRunDto[]> {
     const { data } = await http.get<ApiResponse<PayrollRunDto[]>>('/hrm/payroll-runs')
+    return data.data
+  },
+
+  async generatePayrollRun(payload: GeneratePayrollRequest): Promise<PayrollRunDto> {
+    const { data } = await http.post<ApiResponse<PayrollRunDto>>('/hrm/payroll-runs', payload)
     return data.data
   },
 

@@ -52,6 +52,40 @@ export interface SalesReturnDto {
   status: string
 }
 
+export interface QuotationLineRequest {
+  productId: string
+  qty: number
+  unitPrice: number
+  discountRate?: number
+  taxRate?: number
+}
+
+export interface SaveQuotationRequest {
+  customerId: string
+  quoteDate: string
+  validUntil?: string
+  notes?: string
+  lines: QuotationLineRequest[]
+}
+
+export interface SalesOrderLineRequest {
+  productId: string
+  orderedQty: number
+  unitPrice: number
+  discountRate?: number
+  taxRate?: number
+}
+
+export interface SaveSalesOrderRequest {
+  customerId: string
+  warehouseId: string
+  orderDate: string
+  expectedDeliveryDate?: string
+  notes?: string
+  lines: SalesOrderLineRequest[]
+  version?: number
+}
+
 export interface SalesListParams {
   page: number
   size: number
@@ -65,8 +99,18 @@ export const salesApi = {
     return data.data
   },
 
+  async createQuotation(payload: SaveQuotationRequest): Promise<QuotationDto> {
+    const { data } = await http.post<ApiResponse<QuotationDto>>('/sales/quotations', payload)
+    return data.data
+  },
+
   async listOrders(params: SalesListParams): Promise<PageResponse<SalesOrderDto>> {
     const { data } = await http.get<ApiResponse<PageResponse<SalesOrderDto>>>('/sales/orders', { params })
+    return data.data
+  },
+
+  async createOrder(payload: SaveSalesOrderRequest): Promise<SalesOrderDto> {
+    const { data } = await http.post<ApiResponse<SalesOrderDto>>('/sales/orders', payload)
     return data.data
   },
 

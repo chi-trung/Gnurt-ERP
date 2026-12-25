@@ -6,6 +6,12 @@ import { identityApi, type PermissionDto } from '@/api/identityApi'
 import { ConfirmActionDialog, PermissionGate } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
 import { UI_TEXT } from '@/i18n/messages'
+import {
+  translateModule,
+  translatePermissionDesc,
+  translateRoleDesc,
+  translateRoleName,
+} from '@/i18n/referenceVi'
 import { useTr } from '@/i18n/useTr'
 import { useLocaleStore } from '@/stores/localeStore'
 import { cn } from '@/lib/utils'
@@ -97,7 +103,7 @@ export function RolesPage() {
           </h1>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
             {tr(
-              'Thiết lập chi tiết quyền truy cập theo từng module và chức năng.',
+              'Thiết lập chi tiết quyền truy cập theo từng phân hệ và chức năng.',
               'Configure granular RBAC permissions for each role.',
             )}
           </p>
@@ -174,7 +180,10 @@ export function RolesPage() {
                     </span>
                   </div>
                   <span className="truncate text-[12px] text-ink-secondary">
-                    {role.name}
+                    {translateRoleName(role.code, role.name, locale)}
+                  </span>
+                  <span className="line-clamp-1 text-[10.5px] text-ink-muted">
+                    {translateRoleDesc(role.code, role.description ?? '', locale)}
                   </span>
                 </button>
               ))
@@ -209,7 +218,7 @@ export function RolesPage() {
               groupedPermissions.map(([moduleName, perms]) => (
                 <div key={moduleName} className="p-3.5">
                   <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
-                    {moduleName}
+                    {translateModule(moduleName, locale)}
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                     {perms.map((perm) => (
@@ -225,10 +234,10 @@ export function RolesPage() {
                         />
                         <div className="min-w-0">
                           <div className="truncate text-[12px] font-medium text-ink">
-                            {perm.code}
+                            {translatePermissionDesc(perm.code, perm.description, locale)}
                           </div>
-                          <div className="truncate text-[11px] text-ink-muted">
-                            {perm.description}
+                          <div className="truncate text-[10.5px] text-ink-muted">
+                            {perm.code}
                           </div>
                         </div>
                       </label>

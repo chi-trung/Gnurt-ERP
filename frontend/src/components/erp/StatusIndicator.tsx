@@ -3,12 +3,15 @@ import { cn } from '@/lib/utils'
 
 export type DocumentStatus =
   | 'DRAFT'
+  | 'PENDING'
   | 'PENDING_APPROVAL'
+  | 'SUBMITTED'
   | 'SENT'
   | 'APPROVED'
   | 'ACCEPTED'
   | 'CONFIRMED'
   | 'POSTED'
+  | 'ISSUED'
   | 'OPEN'
   | 'ACTIVE'
   | 'PARTIALLY_RECEIVED'
@@ -23,6 +26,8 @@ export type DocumentStatus =
   | 'CLOSED'
   | 'REJECTED'
   | 'CANCELLED'
+  | 'REVERSED'
+  | 'VOID'
   | 'EXPIRED'
   | 'LOCKED'
   | 'INACTIVE'
@@ -36,12 +41,15 @@ interface StatusMeta {
 
 const STATUS_MAP: Record<string, StatusMeta> = {
   DRAFT: { vi: 'Nháp', en: 'Draft', dotClass: 'bg-status-draft' },
+  PENDING: { vi: 'Chờ xử lý', en: 'Pending', dotClass: 'bg-status-info' },
   PENDING_APPROVAL: { vi: 'Chờ duyệt', en: 'Pending Approval', dotClass: 'bg-status-info' },
+  SUBMITTED: { vi: 'Đã gửi duyệt', en: 'Submitted', dotClass: 'bg-status-info' },
   SENT: { vi: 'Đã gửi', en: 'Sent', dotClass: 'bg-status-info' },
   APPROVED: { vi: 'Đã duyệt', en: 'Approved', dotClass: 'bg-status-success' },
   ACCEPTED: { vi: 'Đã chấp nhận', en: 'Accepted', dotClass: 'bg-status-success' },
   CONFIRMED: { vi: 'Đã xác nhận', en: 'Confirmed', dotClass: 'bg-status-success' },
   POSTED: { vi: 'Đã ghi sổ', en: 'Posted', dotClass: 'bg-status-success' },
+  ISSUED: { vi: 'Đã phát hành', en: 'Issued', dotClass: 'bg-status-success' },
   OPEN: { vi: 'Đang mở', en: 'Open', dotClass: 'bg-status-success' },
   ACTIVE: { vi: 'Đang hoạt động', en: 'Active', dotClass: 'bg-status-success' },
   PARTIALLY_RECEIVED: { vi: 'Nhận 1 phần', en: 'Partially Received', dotClass: 'bg-status-warning' },
@@ -51,11 +59,13 @@ const STATUS_MAP: Record<string, StatusMeta> = {
   DELIVERED: { vi: 'Đã giao đủ', en: 'Delivered', dotClass: 'bg-status-closed' },
   PAID: { vi: 'Đã thanh toán', en: 'Paid', dotClass: 'bg-status-closed' },
   COMPLETED: { vi: 'Hoàn tất', en: 'Completed', dotClass: 'bg-status-closed' },
-  CONVERTED_TO_SO: { vi: 'Đã lên SO', en: 'Converted to SO', dotClass: 'bg-status-closed' },
-  CONVERTED_TO_PO: { vi: 'Đã lên PO', en: 'Converted to PO', dotClass: 'bg-status-closed' },
+  CONVERTED_TO_SO: { vi: 'Đã chuyển đơn bán', en: 'Converted to SO', dotClass: 'bg-status-closed' },
+  CONVERTED_TO_PO: { vi: 'Đã chuyển đơn mua', en: 'Converted to PO', dotClass: 'bg-status-closed' },
   CLOSED: { vi: 'Đã đóng', en: 'Closed', dotClass: 'bg-status-closed' },
   REJECTED: { vi: 'Từ chối', en: 'Rejected', dotClass: 'bg-status-danger' },
   CANCELLED: { vi: 'Đã hủy', en: 'Cancelled', dotClass: 'bg-status-danger' },
+  REVERSED: { vi: 'Đã đảo bút toán', en: 'Reversed', dotClass: 'bg-status-danger' },
+  VOID: { vi: 'Vô hiệu', en: 'Void', dotClass: 'bg-status-danger' },
   EXPIRED: { vi: 'Hết hạn', en: 'Expired', dotClass: 'bg-status-danger' },
   LOCKED: { vi: 'Đã khóa', en: 'Locked', dotClass: 'bg-status-danger' },
   INACTIVE: { vi: 'Ngừng hoạt động', en: 'Inactive', dotClass: 'bg-status-draft' },

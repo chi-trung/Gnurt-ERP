@@ -4,10 +4,14 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { extractApiErrorMessage } from '@/api/http'
 import { masterdataApi, type AccountDto } from '@/api/masterdataApi'
 import { DataTable, StatusIndicator } from '@/components/erp'
+import { translateEnum } from '@/i18n/messages'
+import { translateAccountName } from '@/i18n/referenceVi'
 import { useTr } from '@/i18n/useTr'
+import { useLocaleStore } from '@/stores/localeStore'
 
 export function AccountsPage() {
   const tr = useTr()
+  const locale = useLocaleStore((s) => s.locale)
   const query = useQuery({
     queryKey: ['masterdata', 'accounts'],
     queryFn: masterdataApi.listAccounts,
@@ -29,15 +33,19 @@ export function AccountsPage() {
       {
         accessorKey: 'name',
         header: 'Account Name',
-        cell: ({ row }) => <span className="font-medium text-ink">{row.original.name}</span>,
+        cell: ({ row }) => (
+          <span className="font-medium text-ink">
+            {translateAccountName(row.original.code, row.original.name, locale)}
+          </span>
+        ),
         meta: { minWidth: 240 },
       },
       {
         accessorKey: 'accountType',
         header: 'Type',
         cell: ({ row }) => (
-          <span className="font-mono text-[11.5px] text-ink-secondary">
-            {row.original.accountType}
+          <span className="text-[12px] text-ink-secondary">
+            {translateEnum(row.original.accountType, locale)}
           </span>
         ),
         meta: { minWidth: 110 },
@@ -46,8 +54,8 @@ export function AccountsPage() {
         accessorKey: 'normalBalance',
         header: 'Normal Balance',
         cell: ({ row }) => (
-          <span className="font-mono text-[11.5px] text-ink-secondary">
-            {row.original.normalBalance}
+          <span className="text-[12px] text-ink-secondary">
+            {translateEnum(row.original.normalBalance, locale)}
           </span>
         ),
         meta: { minWidth: 130 },
@@ -57,7 +65,7 @@ export function AccountsPage() {
         header: 'Postable',
         cell: ({ row }) => (
           <span className="text-[12px] text-ink-secondary">
-            {row.original.isPostable ? 'Yes' : 'Header'}
+            {row.original.isPostable ? tr('Có', 'Yes') : tr('Tài khoản tổng', 'Header')}
           </span>
         ),
         meta: { minWidth: 90 },
@@ -71,7 +79,7 @@ export function AccountsPage() {
         meta: { minWidth: 100 },
       },
     ],
-    [],
+    [tr, locale],
   )
 
   const parsedError = query.error ? extractApiErrorMessage(query.error) : null
