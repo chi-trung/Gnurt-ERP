@@ -46,12 +46,14 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, permission: 'reporting:dashboard:read' },
       { label: 'Approvals', path: '/approvals', icon: ClipboardCheck },
+      { label: 'Traceability Graph', path: '/reporting/traceability', icon: ArrowLeftRight, permission: 'reporting:dashboard:read' },
     ],
   },
   {
     title: 'Purchasing (P2P)',
     items: [
       { label: 'Requisitions', path: '/purchasing/requisitions', icon: ClipboardList, permission: 'purchasing:pr:read' },
+      { label: 'RFQs & Bids', path: '/purchasing/rfqs', icon: FileSpreadsheet, permission: 'purchasing:po:read' },
       { label: 'Purchase Orders', path: '/purchasing/orders', icon: ShoppingCart, permission: 'purchasing:po:read' },
       { label: 'Supplier Bills', path: '/purchasing/bills', icon: Receipt, permission: 'purchasing:bill:write' },
     ],
@@ -60,6 +62,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Sales (O2C)',
     items: [
       { label: 'Quotations', path: '/sales/quotations', icon: FileText, permission: 'sales:quotation:write' },
+      { label: 'B2B Price Lists', path: '/sales/price-lists', icon: Tag, permission: 'sales:order:read' },
       { label: 'Sales Orders', path: '/sales/orders', icon: Store, permission: 'sales:order:read' },
       { label: 'Delivery Orders', path: '/sales/deliveries', icon: Truck, permission: 'sales:order:read' },
       { label: 'Sales Invoices', path: '/sales/invoices', icon: Receipt, permission: 'sales:invoice:write' },
@@ -74,6 +77,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Goods Receipts', path: '/inventory/grns', icon: PackageCheck, permission: 'inventory:grn:write' },
       { label: 'Transfers', path: '/inventory/transfers', icon: ArrowLeftRight, permission: 'inventory:transfer:write' },
       { label: 'Adjustments', path: '/inventory/adjustments', icon: ClipboardList, permission: 'inventory:adjustment:write' },
+      { label: 'Reorder Scanner', path: '/inventory/reorder', icon: Package, permission: 'inventory:stock:read' },
+      { label: 'Serial & Warranty', path: '/inventory/serials', icon: ShieldCheck, permission: 'inventory:stock:read' },
     ],
   },
   {
@@ -81,6 +86,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Journal Entries', path: '/accounting/journals', icon: BookOpen, permission: 'accounting:journal:read' },
       { label: 'Payments & Receipts', path: '/accounting/payments', icon: CreditCard, permission: 'accounting:payment:write' },
+      { label: 'Bank Reconciliation', path: '/accounting/bank-reconciliation', icon: Landmark, permission: 'accounting:payment:write' },
+      { label: 'Department Budgets', path: '/accounting/budgets', icon: Wallet, permission: 'accounting:report:read' },
       { label: 'Fiscal Periods', path: '/accounting/periods', icon: CalendarClock, permission: 'accounting:period:manage' },
       { label: 'Financial Reports', path: '/accounting/reports', icon: FileSpreadsheet, permission: 'accounting:report:read' },
     ],
@@ -108,6 +115,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Users', path: '/admin/users', icon: Users, permission: 'identity:user:manage' },
       { label: 'Roles & Permissions', path: '/admin/roles', icon: ShieldCheck, permission: 'identity:role:manage' },
+      { label: 'Approval Rules', path: '/admin/approval-rules', icon: ClipboardCheck, permission: 'identity:role:manage' },
       { label: 'Audit Logs', path: '/admin/audit-logs', icon: Database, permission: 'identity:audit:read' },
     ],
   },
