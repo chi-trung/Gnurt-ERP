@@ -142,6 +142,7 @@ Query params: `?page=0&size=20&sort=createdAt,desc&search=...&status=...&fromDat
 ### Reporting & Files (`/api/v1/reporting`, `/api/v1/files`)
 - `GET           /reporting/dashboard/summary` (KPI cards + revenue/expense trend + low stock alerts + pending approvals)
 - `GET           /reporting/exports/sales-summary` (Excel)
-- `GET           /reporting/exports/inventory-valuation` (Excel)
+- `GET           /reporting/exports/inventory-valuation` (Excel, filter `warehouseId`, `asOfDate`)
+- `GET           /reporting/exports/trial-balance` (Excel, filter `fromDate`, `toDate`)
 - `POST          /files/upload` (MinIO presigned/proxied upload)
 - `GET           /files/{id}/download`
