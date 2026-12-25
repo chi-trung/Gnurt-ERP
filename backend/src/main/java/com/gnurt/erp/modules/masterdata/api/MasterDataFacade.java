@@ -43,4 +43,7 @@ public interface MasterDataFacade {
 
     /** Company-wide 3-way matching price tolerance percentage (issue #101, default 2.0000). */
     java.math.BigDecimal threeWayPriceTolerancePct();
+
+    /** Customer price tier for B2B price list resolution (issue #103), default RETAIL. */
+    java.util.Optional<String> findCustomerPriceTier(UUID customerId);
 }

@@ -39,6 +39,9 @@ public class Customer extends AuditableEntity {
     @Column(name = "credit_limit", nullable = false, precision = 19, scale = 4)
     private BigDecimal creditLimit = BigDecimal.ZERO;
 
+    @Column(name = "price_tier", nullable = false, length = 24)
+    private String priceTier = "RETAIL";
+
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
@@ -86,6 +89,10 @@ public class Customer extends AuditableEntity {
 
     public BigDecimal getCreditLimit() {
         return creditLimit;
+    }
+
+    public String getPriceTier() {
+        return priceTier;
     }
 
     public boolean isActive() {

@@ -6,6 +6,7 @@ package com.gnurt.erp.shared.sequence;
 public enum DocumentType {
 
     PURCHASE_REQUISITION("PR"),
+    REQUEST_FOR_QUOTATION("RFQ"),
     PURCHASE_ORDER("PO"),
     GOODS_RECEIPT_NOTE("GRN"),
     SUPPLIER_BILL("BILL"),

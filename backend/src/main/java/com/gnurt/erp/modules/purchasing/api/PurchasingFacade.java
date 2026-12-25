@@ -24,4 +24,23 @@ public interface PurchasingFacade {
     record OpenPayable(UUID billId, UUID supplierId, java.time.LocalDate dueDate,
                        BigDecimal outstanding) {
     }
+
+    /** Remaining ordered quantity on APPROVED / PARTIALLY_RECEIVED purchase orders (issue #104). */
+    java.util.List<IncomingPoQty> findIncomingPurchaseOrderQty();
+
+    record IncomingPoQty(UUID warehouseId, UUID productId, BigDecimal remainingQty) {
+    }
+
+    /** Creates a Draft Purchase Requisition from auto-reorder suggestions (issue #104). */
+    RequisitionDraft createDraftRequisition(RequisitionDraftCommand command);
+
+    record RequisitionDraftLine(UUID productId, BigDecimal qty, BigDecimal estimatedPrice) {
+    }
+
+    record RequisitionDraftCommand(UUID branchId, java.time.LocalDate neededDate, String notes,
+                                   java.util.List<RequisitionDraftLine> lines) {
+    }
+
+    record RequisitionDraft(UUID id, String prNo) {
+    }
 }

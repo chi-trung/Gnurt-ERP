@@ -107,6 +107,7 @@ Query params: `?page=0&size=20&sort=createdAt,desc&search=...&status=...&fromDat
 ### Purchasing / P2P (`/api/v1/purchasing`)
 - `GET|POST|PUT  /purchasing/requisitions`, `POST .../submit`, `POST .../approve`, `POST .../reject`, `POST .../convert-to-po`
 - `GET|POST|PUT  /purchasing/orders`, `POST .../submit`, `POST .../approve`, `POST .../reject`, `POST .../cancel`, `GET .../{id}/pdf`
+- `GET|POST|PUT  /purchasing/rfqs`, `GET /purchasing/rfqs/{id}`, `POST /purchasing/rfqs/{id}/bids` (add/update supplier bid, opens the RFQ), `GET /purchasing/rfqs/{id}/comparison` (bid comparison matrix with lowest unit price, shortest lead time and 70/30 weighted score), `POST /purchasing/rfqs/{id}/award` (`{ bidId, warehouseId }` → marks the bid AWARDED and creates a Draft PO atomically; `RFQ-YYYY-00001` numbering)
 - `GET|POST|PUT  /purchasing/bills`, `POST .../post`, `POST .../cancel`
 - `GET           /purchasing/bills/{id}/three-way-match` (PO vs GRN vs Bill line comparison; returns `{ billId, billNo, poNo, tolerancePct, overallStatus, lines[] }`)
   - `POST /purchasing/bills/{id}/post` accepts an optional body `{ "overrideMismatch": true, "overrideReason": "..." }` (requires `purchasing:bill:override`, e.g. DIRECTOR/ADMIN); mismatches without a valid override return `422 THREE_WAY_MATCH_FAILED` with `error.details[]` line variances.
@@ -118,9 +119,11 @@ Query params: `?page=0&size=20&sort=createdAt,desc&search=...&status=...&fromDat
 - `GET|POST|PUT  /inventory/dos`, `POST .../{id}/confirm`, `POST .../{id}/cancel`, `GET .../{id}/pdf`
 - `GET|POST|PUT  /inventory/transfers`, `POST .../{id}/complete`, `POST .../{id}/cancel`
 - `GET|POST|PUT  /inventory/adjustments`, `POST .../{id}/submit`, `POST .../{id}/approve`, `POST .../{id}/reject`
+- `GET           /inventory/reorder-suggestions` (filters `status`, `warehouseId`, `search`), `POST /inventory/reorder-suggestions/scan` (idempotent OPEN suggestions), `POST /inventory/reorder-suggestions/generate-pr` (`{ suggestionIds }` → Draft PRs grouped by branch), `POST /inventory/reorder-suggestions/{id}/dismiss` — formula `netAvailable = available_qty + incoming_po_qty`, `suggestedQty = max(max_stock_level - netAvailable, min_stock_level)` or `max(min_stock_level × 2 − netAvailable, min_stock_level)`
 
 ### Sales / O2C (`/api/v1/sales`)
 - `GET|POST|PUT  /sales/quotations`, `POST .../send`, `POST .../accept`, `POST .../convert-to-so`
+- `GET|POST|PUT  /sales/price-lists` (customer-tier price lists `RETAIL`/`WHOLESALE`/`VIP` with volume breaks; overlapping active rules for the same tier/product/minQty return `409 DUPLICATE_RESOURCE`), `GET /sales/price-lists/resolve?customerId=&productId=&qty=&asOfDate=` → `{ matched, priceListCode, tier, unitPrice, discountRate, minQty, finalUnitPrice }` with fallback to the product sale price (`matched: false`)
 - `GET|POST|PUT  /sales/orders`, `POST .../submit`, `POST .../approve`, `POST .../reject`, `POST .../cancel`, `GET .../{id}/pdf`
 - `GET|POST|PUT  /sales/invoices`, `POST .../post`, `POST .../cancel`, `GET .../{id}/pdf`
 - `GET|POST|PUT  /sales/returns`, `POST .../submit`, `POST .../approve`, `POST .../receive`, `POST .../cancel`
