@@ -82,7 +82,10 @@ public final class IdentitySeedData {
             p("hrm:payroll:approve", "Approve and post payroll runs"),
 
             p("reporting:dashboard:read", "Read executive dashboard"),
-            p("reporting:export:execute", "Execute Excel/PDF exports")
+            p("reporting:export:execute", "Execute Excel/PDF exports"),
+
+            p("shared:file:upload", "Upload document attachments"),
+            p("shared:file:read", "Download and list document attachments")
     );
 
     public static final List<RoleSeed> ROLES = List.of(
@@ -166,6 +169,10 @@ public final class IdentitySeedData {
         matrix.put("HR", setOf(
                 "hrm:employee:read", "hrm:employee:write", "hrm:leave:approve", "hrm:payroll:write",
                 "reporting:dashboard:read", "reporting:export:execute"));
+
+        // Document attachments (issue #34) are available to every authenticated role.
+        matrix.values().forEach(permissions -> permissions.addAll(
+                List.of("shared:file:upload", "shared:file:read")));
 
         return matrix;
     }

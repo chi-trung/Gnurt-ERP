@@ -23,6 +23,7 @@
         <mapstruct.version>1.6.3</mapstruct.version>
         <poi.version>5.5.1</poi.version>
         <openhtmltopdf.version>1.0.10</openhtmltopdf.version>
+        <minio.version>8.5.17</minio.version>
         <springdoc.version>2.10.3</springdoc.version>
     </properties>
 
@@ -87,6 +88,13 @@
             <groupId>com.openhtmltopdf</groupId>
             <artifactId>openhtmltopdf-pdfbox</artifactId>
             <version>${openhtmltopdf.version}</version>
+        </dependency>
+
+        <!-- Object storage (MinIO) for document attachments (issue #34) -->
+        <dependency>
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+            <version>${minio.version}</version>
         </dependency>
 
         <!-- OpenAPI / Swagger UI -->

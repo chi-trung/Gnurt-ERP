@@ -31,6 +31,10 @@ spring:
   web:
     resources:
       add-mappings: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
 
 server:
   port: ${SERVER_PORT:8080}
@@ -69,6 +73,16 @@ app:
   seed:
     # Idempotent Phase 1 seed (roles, permission matrix, demo accounts). Disable in production.
     enabled: ${APP_SEED_ENABLED:true}
+  storage:
+    # local = filesystem fallback (hermetic tests/dev); minio = MinIO object storage (docker-compose)
+    type: ${STORAGE_TYPE:local}
+    local-dir: ${STORAGE_LOCAL_DIR:${java.io.tmpdir}/gnurt-erp-files}
+    max-file-size-bytes: ${STORAGE_MAX_FILE_SIZE_BYTES:10485760}
+    minio:
+      endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+      access-key: ${MINIO_ROOT_USER:gnurt_minio}
+      secret-key: ${MINIO_ROOT_PASSWORD:}
+      bucket: ${MINIO_BUCKET:gnurt-erp-files}
 
 springdoc:
   api-docs:
