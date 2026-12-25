@@ -120,6 +120,7 @@ Query params: `?page=0&size=20&sort=createdAt,desc&search=...&status=...&fromDat
 - `GET|POST|PUT  /inventory/transfers`, `POST .../{id}/complete`, `POST .../{id}/cancel`
 - `GET|POST|PUT  /inventory/adjustments`, `POST .../{id}/submit`, `POST .../{id}/approve`, `POST .../{id}/reject`
 - `GET           /inventory/reorder-suggestions` (filters `status`, `warehouseId`, `search`), `POST /inventory/reorder-suggestions/scan` (idempotent OPEN suggestions), `POST /inventory/reorder-suggestions/generate-pr` (`{ suggestionIds }` → Draft PRs grouped by branch), `POST /inventory/reorder-suggestions/{id}/dismiss` — formula `netAvailable = available_qty + incoming_po_qty`, `suggestedQty = max(max_stock_level - netAvailable, min_stock_level)` or `max(min_stock_level × 2 − netAvailable, min_stock_level)`
+- `GET           /inventory/serials` (filters `search`, `productId`, `warehouseId`, `status`; `inventory:stock:read`), `GET /inventory/serials/warranty/{serialNo}` (lifecycle + `underWarranty` + `daysRemaining`), `POST /inventory/serials/register` (`inventory:grn:write`, bulk unique serials, `409 DUPLICATE_RESOURCE`), `POST /inventory/serials/dispatch` (`inventory:do:confirm`, marks `DELIVERED` and stamps `warranty_end_date = delivered_date + warranty_months`)
 
 ### Sales / O2C (`/api/v1/sales`)
 - `GET|POST|PUT  /sales/quotations`, `POST .../send`, `POST .../accept`, `POST .../convert-to-so`
@@ -132,6 +133,8 @@ Query params: `?page=0&size=20&sort=createdAt,desc&search=...&status=...&fromDat
 - `GET|POST      /accounting/fiscal-periods`, `POST .../{id}/close`, `POST .../{id}/reopen`
 - `GET|POST|PUT  /accounting/journal-entries`, `POST .../{id}/post`, `POST .../{id}/reverse`
 - `GET|POST|PUT  /accounting/payments`, `POST .../{id}/post`, `POST .../{id}/cancel` (handles both AR `RECEIPT` and AP `PAYMENT`)
+- `GET /accounting/bank-reconciliation/statements`, `GET /accounting/bank-reconciliation/statements/{id}/lines`, `POST /accounting/bank-reconciliation/import-csv` (multipart `file`, `accountCode` default `1020`; CSV `transaction_date,reference,description,amount`, positive = inflow/AR, negative = outflow/AP), `POST /accounting/bank-reconciliation/reconcile` (`{ lineIds, overrides? }` → posts POSTED payments with `Idempotency-Key: bank-recon-{lineId}` and marks lines `RECONCILED`) — matching: doc number in reference/description + exact amount = `1.00`, unique exact amount = `0.75`
+- `GET /accounting/budgets?fiscalPeriodId=&departmentId=`, `POST /accounting/budgets`, `PUT /accounting/budgets/{id}` (`accounting:period:manage`), `GET /accounting/budgets/vs-actual` (`accounting:report:read`) — `actualAmount = SUM(debit − credit)` of posted journal lines in the fiscal period, `utilizationPct = actual / budget × 100`, status `OK` (< threshold) / `WARNING` (≥ threshold, ≤ 100) / `EXCEEDED` (> 100)
 - `GET           /accounting/reports/general-ledger`
 - `GET           /accounting/reports/trial-balance`
 - `GET           /accounting/reports/profit-and-loss`
@@ -148,6 +151,13 @@ Query params: `?page=0&size=20&sort=createdAt,desc&search=...&status=...&fromDat
 - `GET           /reporting/dashboard/summary` (KPI cards + low stock alerts + pending approvals; optional `branchCode` scopes every KPI to one branch, blank = company-wide)
 - `GET           /reporting/dashboard/trend` (dense monthly series `{ month, revenue, cogs, grossProfit, invoiceCount }`; query `months` 1–24 default 6, optional `branchCode`; empty months return zeroes)
 - `GET           /reporting/traceability?entityType={PR|PO|GRN|BILL|QT|SO|DO|INVOICE|RETURN}&entityId={uuid}` (`reporting:dashboard:read`) — returns `{ rootType, rootId, nodes[], edges[] }` lineage graph with route per node
+
+### Notifications — Real-time Center & SSE (`/api/v1/notifications`) — Phase 7 (#109)
+- `GET    /notifications?unreadOnly=false` (authenticated) — notifications addressed to the current user or any of their roles
+- `GET    /notifications/stream` (`text/event-stream`, authenticated) — SSE stream pushing `notification` events via `SseEmitter` registry with a 30s heartbeat
+- `POST   /notifications/{id}/read`, `POST /notifications/read-all` (authenticated)
+- `POST   /notifications/scan-sla` (`reporting:dashboard:read`) — creates `WARNING` notifications for PR/PO/SO/Stock Adjustment/Leave Request pending approval > 24h (idempotent per document)
+- Document submit/approve/reject audit events are turned into `INFO`/`WARNING` notifications automatically for the responsible role.
 
 ### Approvals — Rules Engine (`/api/v1/approvals`) — Phase 7 (#108)
 - `GET|POST /approvals/rules`, `PUT /approvals/rules/{id}` (`identity:role:manage`) — configurable multi-level rules with ordered steps (`PR`, `PO`, `SO`, `STOCK_ADJUSTMENT`, `LEAVE_REQUEST`); 5 default rules are seeded (`PO_LOW`, `PO_MID`, `PO_HIGH`, `SO_STD`, `PR_STD`)
