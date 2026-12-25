@@ -40,4 +40,7 @@ public interface MasterDataFacade {
 
     Map<UUID, com.gnurt.erp.modules.masterdata.api.MasterDataDtosFacade.SupplierInfo> findSuppliers(
             Collection<UUID> supplierIds);
+
+    /** Company-wide 3-way matching price tolerance percentage (issue #101, default 2.0000). */
+    java.math.BigDecimal threeWayPriceTolerancePct();
 }

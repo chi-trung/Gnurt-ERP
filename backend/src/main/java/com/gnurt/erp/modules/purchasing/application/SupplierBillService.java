@@ -10,7 +10,9 @@ import com.gnurt.erp.modules.masterdata.api.MasterDataFacade;
 import com.gnurt.erp.modules.purchasing.api.dto.BillDtos.BillLineRequest;
 import com.gnurt.erp.modules.purchasing.api.dto.BillDtos.BillLineResponse;
 import com.gnurt.erp.modules.purchasing.api.dto.BillDtos.BillResponse;
+import com.gnurt.erp.modules.purchasing.api.dto.BillDtos.PostBillRequest;
 import com.gnurt.erp.modules.purchasing.api.dto.BillDtos.SaveBillRequest;
+import com.gnurt.erp.modules.purchasing.api.dto.BillDtos.ThreeWayMatchResponse;
 import com.gnurt.erp.modules.purchasing.domain.BillStatus;
 import com.gnurt.erp.modules.purchasing.domain.SupplierBill;
 import com.gnurt.erp.modules.purchasing.domain.SupplierBillLine;
@@ -55,19 +57,22 @@ public class SupplierBillService {
     private final MasterDataFacade masterDataFacade;
     private final DocumentSequenceService documentSequenceService;
     private final ApplicationEventPublisher events;
+    private final ThreeWayMatchService threeWayMatchService;
 
     public SupplierBillService(SupplierBillRepository billRepository,
                                PurchaseOrderRepository orderRepository,
                                AccountingFacade accountingFacade,
                                MasterDataFacade masterDataFacade,
                                DocumentSequenceService documentSequenceService,
-                               ApplicationEventPublisher events) {
+                               ApplicationEventPublisher events,
+                               ThreeWayMatchService threeWayMatchService) {
         this.billRepository = billRepository;
         this.orderRepository = orderRepository;
         this.accountingFacade = accountingFacade;
         this.masterDataFacade = masterDataFacade;
         this.documentSequenceService = documentSequenceService;
         this.events = events;
+        this.threeWayMatchService = threeWayMatchService;
     }
 
     @Transactional(readOnly = true)
@@ -111,7 +116,9 @@ public class SupplierBillService {
                 request.supplierId(), request.poId(), request.grnId(),
                 request.supplierInvoiceRef(), request.billDate(), request.dueDate());
         bill.replaceLines(buildLines(request.lines()));
-        SupplierBill saved = billRepository.save(bill);
+        SupplierBill saved = billRepository.saveAndFlush(bill);
+        refreshMatchStatus(saved);
+        billRepository.saveAndFlush(saved);
         events.publishEvent(AuditLogEvent.of("SUPPLIER_BILL_CREATE", "SUPPLIER_BILL", saved.getId(),
                 saved.getBillNo(), null, snapshot(saved)));
         return toResponse(saved);
@@ -134,6 +141,8 @@ public class SupplierBillService {
         billRepository.saveAndFlush(bill);
         bill.replaceLines(buildLines(request.lines()));
         billRepository.saveAndFlush(bill);
+        refreshMatchStatus(bill);
+        billRepository.saveAndFlush(bill);
         events.publishEvent(AuditLogEvent.of("SUPPLIER_BILL_UPDATE", "SUPPLIER_BILL", bill.getId(),
                 bill.getBillNo(), null, snapshot(bill)));
         return toResponse(bill);
@@ -145,10 +154,50 @@ public class SupplierBillService {
      */
     @Transactional
     public BillResponse post(UUID id) {
+        return post(id, null, null, false);
+    }
+
+    /**
+     * Posts the bill after a 3-way match (issue #101). A mismatched bill is blocked with
+     * 422 THREE_WAY_MATCH_FAILED unless a user holding purchasing:bill:override supplies
+     * overrideMismatch=true and a non-empty overrideReason (recorded immutably).
+     */
+    @Transactional
+    public BillResponse post(UUID id, PostBillRequest request, UUID actorId, boolean canOverride) {
         SupplierBill bill = findBill(id);
         if (!bill.getStatus().canPost()) {
             throw new AppException(ErrorCode.INVALID_STATE_TRANSITION,
                     "Cannot post a supplier bill in status " + bill.getStatus());
+        }
+
+        ThreeWayMatchResponse match = threeWayMatchService.evaluate(bill);
+        boolean mismatch = !"MATCHED".equals(match.overallStatus())
+                && !"UNMATCHED".equals(match.overallStatus());
+        if (mismatch) {
+            boolean overrideRequested = request != null && Boolean.TRUE.equals(request.overrideMismatch());
+            if (!overrideRequested) {
+                throw new AppException(ErrorCode.THREE_WAY_MATCH_FAILED,
+                        "Supplier bill " + bill.getBillNo() + " failed 3-way matching ("
+                                + match.overallStatus() + ")",
+                        matchIssues(match));
+            }
+            if (!canOverride) {
+                throw new AppException(ErrorCode.FORBIDDEN,
+                        "You do not have purchasing:bill:override permission to override a 3-way mismatch");
+            }
+            if (request.overrideReason() == null || request.overrideReason().isBlank()) {
+                throw new AppException(ErrorCode.VALIDATION_ERROR,
+                        "An override reason is required to post a mismatched supplier bill",
+                        List.of(new AppException.FieldIssue("overrideReason", "Override reason is required")));
+            }
+            bill.recordMatchOverride(request.overrideReason().trim(), actorId);
+            events.publishEvent(AuditLogEvent.of("SUPPLIER_BILL_MATCH_OVERRIDE", "SUPPLIER_BILL",
+                    bill.getId(), bill.getBillNo(), null,
+                    Map.of("matchStatus", match.overallStatus(),
+                            "reason", request.overrideReason().trim(),
+                            "overriddenBy", actorId == null ? "system" : actorId.toString())));
+        } else {
+            bill.recordMatchStatus(match.overallStatus());
         }
 
         List<JournalLineCommand> journalLines = new ArrayList<>();
@@ -192,6 +241,27 @@ public class SupplierBillService {
 
     // ---------------------------------------------------------------- helpers
 
+    /** Recomputes the stored 3-way match verdict for the bill list badge. */
+    private void refreshMatchStatus(SupplierBill bill) {
+        bill.recordMatchStatus(threeWayMatchService.evaluate(bill).overallStatus());
+    }
+
+    private List<AppException.FieldIssue> matchIssues(ThreeWayMatchResponse match) {
+        List<AppException.FieldIssue> issues = new ArrayList<>();
+        for (var line : match.lines()) {
+            if ("QTY_VARIANCE".equals(line.lineStatus()) || "BOTH_VARIANCE".equals(line.lineStatus())) {
+                issues.add(new AppException.FieldIssue("lines[" + (line.lineNo() - 1) + "].qty",
+                        "Billed quantity exceeds received quantity by " + line.qtyVariance()));
+            }
+            if ("PRICE_VARIANCE".equals(line.lineStatus()) || "BOTH_VARIANCE".equals(line.lineStatus())) {
+                issues.add(new AppException.FieldIssue("lines[" + (line.lineNo() - 1) + "].unitPrice",
+                        "Price variance " + line.priceVariancePct() + "% exceeds tolerance "
+                                + match.tolerancePct() + "%"));
+            }
+        }
+        return issues;
+    }
+
     private SupplierBill findBill(UUID id) {
         return billRepository.findWithLinesById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND, "Supplier bill not found: " + id));
@@ -220,7 +290,7 @@ public class SupplierBillService {
                 bill.getSupplierId(), supplier != null ? supplier.name() : null,
                 bill.getPoId(), poNo, bill.getGrnId(), bill.getBillDate(), bill.getDueDate(),
                 bill.getStatus().name(), bill.getSubtotal(), bill.getTaxAmount(), bill.getTotalAmount(),
-                bill.getPaidAmount(), bill.getJournalEntryId(), bill.getVersion(), lines);
+                bill.getPaidAmount(), bill.getJournalEntryId(), bill.getMatchStatus(), bill.getVersion(), lines);
     }
 
     private Map<String, Object> snapshot(SupplierBill bill) {

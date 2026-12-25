@@ -67,6 +67,18 @@ public class SupplierBill extends AuditableEntity {
     @Column(name = "journal_entry_id")
     private UUID journalEntryId;
 
+    @Column(name = "match_status", nullable = false, length = 24)
+    private String matchStatus = "UNMATCHED";
+
+    @Column(name = "match_override_reason")
+    private String matchOverrideReason;
+
+    @Column(name = "match_override_by")
+    private UUID matchOverrideBy;
+
+    @Column(name = "match_override_at")
+    private java.time.Instant matchOverrideAt;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -144,6 +156,35 @@ public class SupplierBill extends AuditableEntity {
 
     public long getVersion() {
         return version;
+    }
+
+    public String getMatchStatus() {
+        return matchStatus;
+    }
+
+    public String getMatchOverrideReason() {
+        return matchOverrideReason;
+    }
+
+    public UUID getMatchOverrideBy() {
+        return matchOverrideBy;
+    }
+
+    public java.time.Instant getMatchOverrideAt() {
+        return matchOverrideAt;
+    }
+
+    /** Records the latest 3-way match verdict (issue #101) without overriding a mismatch. */
+    public void recordMatchStatus(String matchStatus) {
+        this.matchStatus = matchStatus;
+    }
+
+    /** Immutable audit trail of a Director/Admin override of a mismatched bill. */
+    public void recordMatchOverride(String reason, UUID actorId) {
+        this.matchStatus = "OVERRIDDEN";
+        this.matchOverrideReason = reason;
+        this.matchOverrideBy = actorId;
+        this.matchOverrideAt = java.time.Instant.now();
     }
 
     public List<SupplierBillLine> getLines() {

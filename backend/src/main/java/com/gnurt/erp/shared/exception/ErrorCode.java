@@ -24,6 +24,7 @@ public enum ErrorCode {
     INSUFFICIENT_STOCK(HttpStatus.UNPROCESSABLE_ENTITY, "Available stock is insufficient"),
     CREDIT_LIMIT_EXCEEDED(HttpStatus.UNPROCESSABLE_ENTITY, "Customer credit limit would be exceeded"),
     OVER_RECEIVING_NOT_ALLOWED(HttpStatus.UNPROCESSABLE_ENTITY, "Received quantity exceeds the remaining ordered quantity"),
+    THREE_WAY_MATCH_FAILED(HttpStatus.UNPROCESSABLE_ENTITY, "Supplier bill does not match the purchase order and goods receipt"),
 
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error");
 

@@ -11,6 +11,7 @@ import com.gnurt.erp.modules.masterdata.domain.Uom;
 import com.gnurt.erp.modules.masterdata.domain.Account;
 import com.gnurt.erp.modules.masterdata.domain.Warehouse;
 import com.gnurt.erp.modules.masterdata.infrastructure.AccountRepository;
+import com.gnurt.erp.modules.masterdata.infrastructure.CompanySettingsRepository;
 import com.gnurt.erp.modules.masterdata.infrastructure.CustomerRepository;
 import com.gnurt.erp.modules.masterdata.infrastructure.ProductRepository;
 import com.gnurt.erp.modules.masterdata.infrastructure.SupplierRepository;
@@ -37,13 +38,16 @@ public class MasterDataFacadeService implements MasterDataFacade {
     private final AccountRepository accountRepository;
     private final SupplierRepository supplierRepository;
     private final CustomerRepository customerRepository;
+    private final CompanySettingsRepository companySettingsRepository;
 
     public MasterDataFacadeService(ProductRepository productRepository,
                                    UomRepository uomRepository,
                                    WarehouseRepository warehouseRepository,
                                    AccountRepository accountRepository,
                                    SupplierRepository supplierRepository,
-                                   CustomerRepository customerRepository) {
+                                   CustomerRepository customerRepository,
+                                   CompanySettingsRepository companySettingsRepository) {
+        this.companySettingsRepository = companySettingsRepository;
         this.productRepository = productRepository;
         this.uomRepository = uomRepository;
         this.warehouseRepository = warehouseRepository;
@@ -179,5 +183,13 @@ public class MasterDataFacadeService implements MasterDataFacade {
     private WarehouseInfo toWarehouseInfo(Warehouse warehouse) {
         return new WarehouseInfo(warehouse.getId(), warehouse.getBranchId(), warehouse.getCode(),
                 warehouse.getName(), warehouse.isActive());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.math.BigDecimal threeWayPriceTolerancePct() {
+        return companySettingsRepository.findFirstByOrderByCreatedAtAsc()
+                .map(settings -> settings.getThreeWayPriceTolerancePct())
+                .orElse(new java.math.BigDecimal("2.0000"));
     }
 }

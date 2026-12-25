@@ -108,6 +108,8 @@ Query params: `?page=0&size=20&sort=createdAt,desc&search=...&status=...&fromDat
 - `GET|POST|PUT  /purchasing/requisitions`, `POST .../submit`, `POST .../approve`, `POST .../reject`, `POST .../convert-to-po`
 - `GET|POST|PUT  /purchasing/orders`, `POST .../submit`, `POST .../approve`, `POST .../reject`, `POST .../cancel`, `GET .../{id}/pdf`
 - `GET|POST|PUT  /purchasing/bills`, `POST .../post`, `POST .../cancel`
+- `GET           /purchasing/bills/{id}/three-way-match` (PO vs GRN vs Bill line comparison; returns `{ billId, billNo, poNo, tolerancePct, overallStatus, lines[] }`)
+  - `POST /purchasing/bills/{id}/post` accepts an optional body `{ "overrideMismatch": true, "overrideReason": "..." }` (requires `purchasing:bill:override`, e.g. DIRECTOR/ADMIN); mismatches without a valid override return `422 THREE_WAY_MATCH_FAILED` with `error.details[]` line variances.
 
 ### Inventory (`/api/v1/inventory`)
 - `GET           /inventory/balances` (filter by `warehouseId`, `productId`, `lowStockOnly`)
@@ -142,6 +144,13 @@ Query params: `?page=0&size=20&sort=createdAt,desc&search=...&status=...&fromDat
 ### Reporting & Files (`/api/v1/reporting`, `/api/v1/files`)
 - `GET           /reporting/dashboard/summary` (KPI cards + low stock alerts + pending approvals; optional `branchCode` scopes every KPI to one branch, blank = company-wide)
 - `GET           /reporting/dashboard/trend` (dense monthly series `{ month, revenue, cogs, grossProfit, invoiceCount }`; query `months` 1–24 default 6, optional `branchCode`; empty months return zeroes)
+- `GET           /reporting/traceability?entityType={PR|PO|GRN|BILL|QT|SO|DO|INVOICE|RETURN}&entityId={uuid}` (`reporting:dashboard:read`) — returns `{ rootType, rootId, nodes[], edges[] }` lineage graph with route per node
+
+### Approvals — Rules Engine (`/api/v1/approvals`) — Phase 7 (#108)
+- `GET|POST /approvals/rules`, `PUT /approvals/rules/{id}` (`identity:role:manage`) — configurable multi-level rules with ordered steps (`PR`, `PO`, `SO`, `STOCK_ADJUSTMENT`, `LEAVE_REQUEST`); 5 default rules are seeded (`PO_LOW`, `PO_MID`, `PO_HIGH`, `SO_STD`, `PR_STD`)
+- `GET    /approvals/instances?docType=...&docId=...` (authenticated) — full step timeline for a document
+- `POST   /approvals/instances/initiate` (authenticated) — manual initiation for a document
+- `POST   /approvals/instances/{id}/act` (authenticated) — `{ "action": "APPROVE" | "REJECT", "reason"?: "..." }`; caller must hold the step's `required_role_code` (or ADMIN), REJECT requires a non-empty reason
 - `GET           /reporting/exports/sales-summary` (Excel)
 - `GET           /reporting/exports/inventory-valuation` (Excel, filter `warehouseId`, `asOfDate`)
 - `GET           /reporting/exports/trial-balance` (Excel, filter `fromDate`, `toDate`)

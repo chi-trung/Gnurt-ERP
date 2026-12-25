@@ -7,6 +7,7 @@ import com.gnurt.erp.modules.hrm.domain.LeaveRequest;
 import com.gnurt.erp.modules.hrm.domain.LeaveStatus;
 import com.gnurt.erp.modules.hrm.infrastructure.EmployeeRepository;
 import com.gnurt.erp.modules.hrm.infrastructure.LeaveRequestRepository;
+import com.gnurt.erp.modules.approvals.api.ApprovalEngineFacade;
 import com.gnurt.erp.shared.audit.AuditLogEvent;
 import com.gnurt.erp.shared.exception.AppException;
 import com.gnurt.erp.shared.exception.ErrorCode;
@@ -33,12 +34,16 @@ public class LeaveRequestService {
     private final EmployeeRepository employeeRepository;
     private final ApplicationEventPublisher events;
 
+    private final ApprovalEngineFacade approvalEngineFacade;
+
     public LeaveRequestService(LeaveRequestRepository leaveRequestRepository,
                                EmployeeRepository employeeRepository,
-                               ApplicationEventPublisher events) {
+                               ApplicationEventPublisher events,
+                               ApprovalEngineFacade approvalEngineFacade) {
         this.leaveRequestRepository = leaveRequestRepository;
         this.employeeRepository = employeeRepository;
         this.events = events;
+        this.approvalEngineFacade = approvalEngineFacade;
     }
 
     @Transactional(readOnly = true)
@@ -65,6 +70,9 @@ public class LeaveRequestService {
         LeaveRequest leaveRequest = new LeaveRequest(employee.getId(), request.leaveType(),
                 request.startDate(), request.endDate(), request.reason());
         LeaveRequest saved = leaveRequestRepository.save(leaveRequest);
+        approvalEngineFacade.initiate("LEAVE_REQUEST", saved.getId(),
+                "LR-" + saved.getId().toString().substring(0, 8).toUpperCase(),
+                java.math.BigDecimal.ZERO);
         events.publishEvent(AuditLogEvent.of("LEAVE_REQUEST_CREATE", "LEAVE_REQUEST", saved.getId(),
                 employee.getEmployeeCode(), null, snapshot(saved)));
         return toResponse(saved);

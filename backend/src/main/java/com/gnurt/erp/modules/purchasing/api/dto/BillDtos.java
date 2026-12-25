@@ -71,7 +71,40 @@ public final class BillDtos {
             BigDecimal totalAmount,
             BigDecimal paidAmount,
             UUID journalEntryId,
+            String matchStatus,
             long version,
             List<BillLineResponse> lines) {
+    }
+
+    // ---------------------------------------------------------------- 3-way matching (#101)
+
+    public record PostBillRequest(
+            Boolean overrideMismatch,
+            @Size(max = 500) String overrideReason) {
+    }
+
+    public record ThreeWayMatchLineResponse(
+            int lineNo,
+            UUID productId,
+            String sku,
+            String productName,
+            BigDecimal poQty,
+            BigDecimal poUnitPrice,
+            BigDecimal grnReceivedQty,
+            BigDecimal previouslyBilledQty,
+            BigDecimal billQty,
+            BigDecimal billUnitPrice,
+            BigDecimal qtyVariance,
+            BigDecimal priceVariancePct,
+            String lineStatus) {
+    }
+
+    public record ThreeWayMatchResponse(
+            UUID billId,
+            String billNo,
+            String poNo,
+            BigDecimal tolerancePct,
+            String overallStatus,
+            List<ThreeWayMatchLineResponse> lines) {
     }
 }

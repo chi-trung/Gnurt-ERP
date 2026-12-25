@@ -15,6 +15,7 @@ import com.gnurt.erp.modules.purchasing.domain.PrStatus;
 import com.gnurt.erp.modules.purchasing.domain.PurchaseRequisition;
 import com.gnurt.erp.modules.purchasing.domain.PurchaseRequisitionLine;
 import com.gnurt.erp.modules.purchasing.infrastructure.PurchaseRequisitionRepository;
+import com.gnurt.erp.modules.approvals.api.ApprovalEngineFacade;
 import com.gnurt.erp.shared.audit.AuditLogEvent;
 import com.gnurt.erp.shared.exception.AppException;
 import com.gnurt.erp.shared.exception.ErrorCode;
@@ -54,18 +55,22 @@ public class PurchaseRequisitionService {
     private final DocumentSequenceService documentSequenceService;
     private final ApplicationEventPublisher events;
 
+    private final ApprovalEngineFacade approvalEngineFacade;
+
     public PurchaseRequisitionService(PurchaseRequisitionRepository requisitionRepository,
                                       PurchaseOrderService purchaseOrderService,
                                       MasterDataFacade masterDataFacade,
                                       IdentityFacade identityFacade,
                                       DocumentSequenceService documentSequenceService,
-                                      ApplicationEventPublisher events) {
+                                      ApplicationEventPublisher events,
+                                      ApprovalEngineFacade approvalEngineFacade) {
         this.requisitionRepository = requisitionRepository;
         this.purchaseOrderService = purchaseOrderService;
         this.masterDataFacade = masterDataFacade;
         this.identityFacade = identityFacade;
         this.documentSequenceService = documentSequenceService;
         this.events = events;
+        this.approvalEngineFacade = approvalEngineFacade;
     }
 
     @Transactional(readOnly = true)
@@ -129,6 +134,8 @@ public class PurchaseRequisitionService {
         PurchaseRequisition requisition = findRequisition(id);
         requisition.submit();
         requisitionRepository.saveAndFlush(requisition);
+        approvalEngineFacade.initiate("PR", requisition.getId(), requisition.getPrNo(),
+                requisition.totalEstimatedAmount());
         events.publishEvent(AuditLogEvent.of("PURCHASE_REQUISITION_SUBMIT", "PURCHASE_REQUISITION",
                 requisition.getId(), requisition.getPrNo(), null, snapshot(requisition)));
         return toResponse(requisition);
