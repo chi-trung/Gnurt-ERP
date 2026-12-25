@@ -17,6 +17,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -62,6 +63,12 @@ public class GlobalExceptionHandler {
             MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ApiResponse<Void>> handleMalformedRequest(Exception ex) {
         return build(ErrorCode.VALIDATION_ERROR, "Malformed or unreadable request", List.of());
+    }
+
+    @ExceptionHandler({MaxUploadSizeExceededException.class})
+    public ResponseEntity<ApiResponse<Void>> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
+        return build(ErrorCode.VALIDATION_ERROR, "Uploaded file exceeds the maximum allowed size",
+                List.of(new ApiError.FieldIssue("file", "File exceeds the maximum allowed size")));
     }
 
     @ExceptionHandler({NoHandlerFoundException.class, NoResourceFoundException.class})

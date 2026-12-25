@@ -144,5 +144,6 @@ Query params: `?page=0&size=20&sort=createdAt,desc&search=...&status=...&fromDat
 - `GET           /reporting/exports/sales-summary` (Excel)
 - `GET           /reporting/exports/inventory-valuation` (Excel, filter `warehouseId`, `asOfDate`)
 - `GET           /reporting/exports/trial-balance` (Excel, filter `fromDate`, `toDate`)
-- `POST          /files/upload` (MinIO presigned/proxied upload)
+- `POST          /files/upload` (multipart upload into MinIO/object storage; `file`, `entityType`, `entityId`)
+- `GET           /files` (list attachments, optional `entityType`, `entityId` filters)
 - `GET           /files/{id}/download`
