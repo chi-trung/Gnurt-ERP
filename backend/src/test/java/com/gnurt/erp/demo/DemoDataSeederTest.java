@@ -100,6 +100,19 @@ class DemoDataSeederTest {
         assertThat(count("journal_entries where status = 'POSTED'")).isGreaterThanOrEqualTo(50);
         // 6 months of stock movement history
         assertThat(count("stock_ledger")).isGreaterThanOrEqualTo(40);
+
+        // ---- Sprint v1.1 enrichment: departments, overdue invoices and pending approvals
+        assertThat(count("departments")).isGreaterThanOrEqualTo(12);
+        assertThat(count("departments where code like 'HN-%'")).isGreaterThanOrEqualTo(6);
+        assertThat(count("sales_invoices where status in ('POSTED', 'PARTIALLY_PAID')"
+                + " and due_date < current_date and total_amount > paid_amount")).isGreaterThanOrEqualTo(3);
+        assertThat(count("sales_invoices where status = 'PARTIALLY_PAID'"
+                + " and due_date < current_date and total_amount > paid_amount")).isGreaterThanOrEqualTo(1);
+        assertThat(count("purchase_requisitions where status = 'PENDING_APPROVAL'")).isGreaterThanOrEqualTo(2);
+        assertThat(count("purchase_orders where status = 'PENDING_APPROVAL'")).isGreaterThanOrEqualTo(2);
+        assertThat(count("sales_orders where status = 'PENDING_APPROVAL'")).isGreaterThanOrEqualTo(2);
+        assertThat(count("stock_adjustments where status = 'PENDING_APPROVAL'")).isGreaterThanOrEqualTo(1);
+        assertThat(count("leave_requests where status = 'PENDING'")).isGreaterThanOrEqualTo(2);
     }
 
     private void assertBalancedJournal() {
@@ -147,6 +160,7 @@ class DemoDataSeederTest {
     private Map<String, Long> snapshotCounts() {
         Map<String, Long> counts = new java.util.LinkedHashMap<>();
         for (String table : new String[]{"warehouses", "products", "customers", "suppliers", "employees",
+                "departments",
                 "attendance_records", "leave_requests", "purchase_requisitions", "purchase_orders",
                 "goods_receipt_notes", "supplier_bills", "quotations", "sales_orders", "delivery_orders",
                 "sales_invoices", "sales_returns", "stock_transfers", "stock_adjustments", "payments",

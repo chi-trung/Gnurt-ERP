@@ -44,6 +44,14 @@ public final class ReportingDtos {
             List<OverdueInvoiceResponse> overdueInvoices) {
     }
 
+    public record TrendPointResponse(
+            String month,
+            BigDecimal revenue,
+            BigDecimal cogs,
+            BigDecimal grossProfit,
+            long invoiceCount) {
+    }
+
     public record ApprovalItemResponse(
             UUID id,
             String docType,
