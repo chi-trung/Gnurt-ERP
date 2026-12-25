@@ -17,6 +17,8 @@ import com.gnurt.erp.modules.hrm.domain.AttendanceStatus;
 import com.gnurt.erp.modules.hrm.domain.LeaveType;
 import com.gnurt.erp.modules.identity.api.IdentityFacade;
 import com.gnurt.erp.modules.identity.api.dto.OrgDtos.BranchResponse;
+import com.gnurt.erp.modules.identity.api.dto.OrgDtos.CreateDepartmentRequest;
+import com.gnurt.erp.modules.identity.api.dto.OrgDtos.DepartmentResponse;
 import com.gnurt.erp.modules.identity.application.seed.IdentitySeeder;
 import com.gnurt.erp.modules.inventory.api.dto.AdjustmentDtos.SaveAdjustmentRequest;
 import com.gnurt.erp.modules.inventory.api.dto.InventoryDtos.StockBalanceResponse;
@@ -47,7 +49,10 @@ import com.gnurt.erp.modules.purchasing.api.dto.BillDtos.BillResponse;
 import com.gnurt.erp.modules.purchasing.api.dto.BillDtos.SaveBillRequest;
 import com.gnurt.erp.modules.purchasing.api.dto.GrnDtos.GrnLineRequest;
 import com.gnurt.erp.modules.purchasing.api.dto.GrnDtos.SaveGrnRequest;
+import com.gnurt.erp.modules.hrm.api.dto.HrmDtos.EmployeeResponse;
 import com.gnurt.erp.modules.purchasing.api.dto.PurchasingDtos.ConvertRequisitionRequest;
+import com.gnurt.erp.modules.purchasing.api.dto.PurchasingDtos.PoLineRequest;
+import com.gnurt.erp.modules.purchasing.api.dto.PurchasingDtos.SavePurchaseOrderRequest;
 import com.gnurt.erp.modules.purchasing.api.dto.PurchasingDtos.PurchaseOrderResponse;
 import com.gnurt.erp.modules.purchasing.api.dto.PurchasingDtos.RequisitionLineRequest;
 import com.gnurt.erp.modules.purchasing.api.dto.PurchasingDtos.SaveRequisitionRequest;
@@ -63,6 +68,7 @@ import com.gnurt.erp.modules.sales.api.dto.SalesDocsDtos.SaveReturnRequest;
 import com.gnurt.erp.modules.sales.api.dto.SalesDtos.ConvertQuotationRequest;
 import com.gnurt.erp.modules.sales.api.dto.SalesDtos.QuotationLineRequest;
 import com.gnurt.erp.modules.sales.api.dto.SalesDtos.SaveQuotationRequest;
+import com.gnurt.erp.modules.sales.api.dto.SalesDtos.SaveSalesOrderRequest;
 import com.gnurt.erp.modules.sales.api.dto.SalesDtos.SalesOrderLineRequest;
 import com.gnurt.erp.modules.sales.application.DeliveryOrderService;
 import com.gnurt.erp.modules.sales.application.QuotationService;
@@ -75,6 +81,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -83,9 +90,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -132,6 +142,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final AttendanceService attendanceService;
     private final LeaveRequestService leaveRequestService;
     private final PayrollService payrollService;
+    private final JdbcTemplate jdbcTemplate;
 
     public DemoDataSeeder(IdentitySeeder identitySeeder,
                           MasterDataSeeder masterDataSeeder,
@@ -158,7 +169,8 @@ public class DemoDataSeeder implements ApplicationRunner {
                           EmployeeService employeeService,
                           AttendanceService attendanceService,
                           LeaveRequestService leaveRequestService,
-                          PayrollService payrollService) {
+                          PayrollService payrollService,
+                          JdbcTemplate jdbcTemplate) {
         this.identitySeeder = identitySeeder;
         this.masterDataSeeder = masterDataSeeder;
         this.identityFacade = identityFacade;
@@ -185,6 +197,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.attendanceService = attendanceService;
         this.leaveRequestService = leaveRequestService;
         this.payrollService = payrollService;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
@@ -193,21 +206,212 @@ public class DemoDataSeeder implements ApplicationRunner {
         seed();
     }
 
-    /** Idempotent: re-running creates nothing when the demo dataset is already present. */
+    /**
+     * Idempotent: re-running creates nothing when the demo dataset is already present.
+     *
+     * <p>Sprint v1.1 enrichment (departments for both branches, overdue invoices and pending
+     * approval documents) is applied both after a fresh historical seed and on databases that
+     * already contain the 6-month dataset, so an existing demo environment picks it up on the
+     * next start without duplicating anything.</p>
+     */
     @Transactional
     public void seed() {
         identitySeeder.seed();
         masterDataSeeder.seed();
+        SeedContext ctx;
         if (isAlreadySeeded()) {
-            log.info("Demo dataset already present — skipping DemoDataSeeder");
+            log.info("Demo dataset already present — ensuring v1.1 enrichment only");
+            ctx = loadExistingContext();
+        } else {
+            log.info("Seeding Gnurt Distribution 6-month demo dataset...");
+            ctx = seedMasterData();
+            seedHrm(ctx);
+            seedSixMonthsOfHistory(ctx);
+            log.info("Demo dataset ready: {} warehouses, {} products, {} customers, {} suppliers",
+                    ctx.warehouses.size(), ctx.products.size(), ctx.customers.size(), ctx.suppliers.size());
+        }
+        seedDepartments(ctx);
+        seedOverdueInvoices(ctx);
+        seedPendingApprovals(ctx);
+    }
+
+    // ---------------------------------------------------------------- Sprint v1.1 enrichment
+
+    /** Loads the already-seeded reference data so enrichment steps can run on an existing demo DB. */
+    private SeedContext loadExistingContext() {
+        SeedContext ctx = new SeedContext();
+        ctx.branches = identityFacade.listBranches().stream()
+                .collect(Collectors.toMap(BranchResponse::code, b -> b));
+        BranchResponse hcm = ctx.branches.get("BR-HCM");
+        ctx.hcmBranchId = hcm == null ? null : hcm.id();
+        ctx.warehouses = warehouseService.list().stream()
+                .collect(Collectors.toMap(WarehouseResponse::code, w -> w));
+        ctx.products = productService.list(null, null, null, PageRequest.of(0, 100)).items();
+        ctx.customers = partnerService.listCustomers(null, null, PageRequest.of(0, 100)).items();
+        ctx.suppliers = partnerService.listSuppliers(null, null, PageRequest.of(0, 100)).items();
+        ctx.employees = employeeService.list(null, null, PageRequest.of(0, 100)).items().stream()
+                .map(EmployeeResponse::id)
+                .collect(Collectors.toList());
+        for (ProductResponse product : ctx.products) {
+            BigDecimal cost = product.standardCost() != null ? product.standardCost() : product.salePrice();
+            ctx.costs.put(product.sku(), cost == null ? BigDecimal.ZERO : cost);
+        }
+        return ctx;
+    }
+
+    /** Six departments per branch (code is globally unique, so BR-HN uses the HN- prefix). */
+    private void seedDepartments(SeedContext ctx) {
+        Set<String> existing = new HashSet<>();
+        for (DepartmentResponse department : identityFacade.listDepartments()) {
+            existing.add(department.code());
+        }
+        String[][] defs = {
+                {"SALES", "Sales"},
+                {"PURCH", "Purchasing"},
+                {"WH", "Warehouse"},
+                {"ACC", "Accounting"},
+                {"HR", "Human Resources"},
+                {"IT", "Information Technology"}};
+        int created = 0;
+        BranchResponse hcm = ctx.branches.get("BR-HCM");
+        BranchResponse hn = ctx.branches.get("BR-HN");
+        if (hcm != null) {
+            created += createDepartments(existing, hcm, defs, "");
+        }
+        if (hn != null) {
+            created += createDepartments(existing, hn, defs, "HN-");
+        }
+        if (created > 0) {
+            log.info("Seeded {} demo departments across BR-HCM and BR-HN", created);
+        }
+    }
+
+    private int createDepartments(Set<String> existing, BranchResponse branch, String[][] defs, String prefix) {
+        int created = 0;
+        for (String[] def : defs) {
+            String code = prefix + def[0];
+            if (existing.contains(code)) {
+                continue;
+            }
+            identityFacade.createDepartment(new CreateDepartmentRequest(branch.id(), code,
+                    branch.code() + " " + def[1], null, true));
+            existing.add(code);
+            created++;
+        }
+        return created;
+    }
+
+    /** 3 posted invoices already past their due date (one partially paid) for the overdue table. */
+    private void seedOverdueInvoices(SeedContext ctx) {
+        Integer overdue = jdbcTemplate.queryForObject("""
+                select count(*) from sales_invoices
+                where status in ('POSTED', 'PARTIALLY_PAID')
+                  and due_date < current_date and total_amount > paid_amount
+                """, Integer.class);
+        if (overdue != null && overdue > 0) {
             return;
         }
-        log.info("Seeding Gnurt Distribution 6-month demo dataset...");
-        SeedContext ctx = seedMasterData();
-        seedHrm(ctx);
-        seedSixMonthsOfHistory(ctx);
-        log.info("Demo dataset ready: {} warehouses, {} products, {} customers, {} suppliers",
-                ctx.warehouses.size(), ctx.products.size(), ctx.customers.size(), ctx.suppliers.size());
+        LocalDate today = LocalDate.now();
+        int[] invoiceDaysAgo = {45, 60, 75};
+        int[] dueDaysAgo = {15, 25, 40};
+        for (int i = 0; i < 3; i++) {
+            CustomerResponse customer = ctx.customers.get((i + 6) % ctx.customers.size());
+            ProductResponse item = ctx.products.get((i * 5 + 2) % ctx.products.size());
+            BigDecimal qty = BigDecimal.valueOf(2 + i);
+            BigDecimal unitPrice = ctx.costs.getOrDefault(item.sku(), item.salePrice());
+            var invoice = salesInvoiceService.create(new SaveInvoiceRequest(customer.id(), null, null,
+                    today.minusDays(invoiceDaysAgo[i]), today.minusDays(dueDaysAgo[i]),
+                    List.of(new InvoiceLineRequest(item.id(), item.name(), qty, unitPrice,
+                            BigDecimal.ZERO, VAT10))));
+            salesInvoiceService.post(invoice.id());
+            if (i == 0) {
+                // partial receipt so the table shows a PARTIALLY_PAID overdue invoice too
+                BigDecimal partial = invoice.totalAmount()
+                        .multiply(new BigDecimal("0.40"))
+                        .setScale(2, RoundingMode.HALF_UP);
+                var receipt = paymentService.create(new SavePaymentRequest(PaymentType.RECEIPT, "CUSTOMER",
+                        customer.id(), today.minusDays(dueDaysAgo[i] - 5), PaymentMethod.BANK_TRANSFER,
+                        partial, "Partial payment for " + invoice.invoiceNo(),
+                        List.of(new AllocationRequest("SALES_INVOICE", invoice.id(), partial)), null), null, null);
+                paymentService.post(receipt.id());
+            }
+        }
+        log.info("Seeded 3 overdue demo sales invoices");
+    }
+
+    /** Pending approval documents so the Approvals inbox has actionable rows immediately. */
+    private void seedPendingApprovals(SeedContext ctx) {
+        if (countPending("purchase_requisitions") == 0) {
+            for (int i = 0; i < 2; i++) {
+                ProductResponse item = ctx.products.get((i * 7 + 1) % ctx.products.size());
+                BigDecimal price = ctx.costs.getOrDefault(item.sku(), item.salePrice());
+                var pr = requisitionService.create(new SaveRequisitionRequest(ctx.hcmBranchId,
+                        LocalDate.now().minusDays(1 + i), LocalDate.now().plusDays(6),
+                        "Pending approval demo PR #" + (i + 1),
+                        List.of(new RequisitionLineRequest(item.id(), BigDecimal.valueOf(5 + i * 5L),
+                                price, null))), null, ctx.hcmBranchId);
+                requisitionService.submit(pr.id());
+            }
+        }
+        if (countPending("purchase_orders") == 0) {
+            WarehouseResponse warehouse = ctx.warehouses.get("WH-HCM-01");
+            for (int i = 0; i < 2; i++) {
+                SupplierResponse supplier = ctx.suppliers.get((i + 1) % ctx.suppliers.size());
+                ProductResponse item = ctx.products.get((i * 6 + 3) % ctx.products.size());
+                BigDecimal price = ctx.costs.getOrDefault(item.sku(), item.salePrice());
+                var po = purchaseOrderService.create(new SavePurchaseOrderRequest(null, supplier.id(),
+                        warehouse.id(), LocalDate.now().minusDays(1 + i), LocalDate.now().plusDays(5 + i),
+                        "Pending approval demo PO #" + (i + 1),
+                        List.of(new PoLineRequest(item.id(), BigDecimal.valueOf(10 + i * 5L), price,
+                                BigDecimal.ZERO, VAT10)), null));
+                purchaseOrderService.submit(po.id());
+            }
+        }
+        if (countPending("sales_orders") == 0) {
+            WarehouseResponse warehouse = ctx.warehouses.get("WH-HCM-01");
+            for (int i = 0; i < 2; i++) {
+                CustomerResponse customer = ctx.customers.get((i + 2) % ctx.customers.size());
+                ProductResponse item = ctx.products.get((i * 4 + 2) % ctx.products.size());
+                var so = salesOrderService.create(new SaveSalesOrderRequest(customer.id(), warehouse.id(),
+                        LocalDate.now().minusDays(1 + i), LocalDate.now().plusDays(4 + i),
+                        "Pending approval demo SO #" + (i + 1),
+                        List.of(new SalesOrderLineRequest(item.id(), BigDecimal.valueOf(3 + i),
+                                item.salePrice(), BigDecimal.ZERO, VAT10)), null), null);
+                salesOrderService.submit(so.id());
+            }
+        }
+        if (countPending("stock_adjustments") == 0) {
+            WarehouseResponse warehouse = ctx.warehouses.get("WH-HCM-01");
+            for (ProductResponse item : ctx.products) {
+                BigDecimal onHand = currentOnHand(ctx, warehouse.code(), item.sku());
+                if (onHand.compareTo(new BigDecimal("2")) >= 0) {
+                    var adjustment = adjustmentService.create(new SaveAdjustmentRequest(warehouse.id(),
+                            LocalDate.now(), "Cycle count pending approval - " + item.sku(),
+                            List.of(new com.gnurt.erp.modules.inventory.api.dto.AdjustmentDtos.AdjustmentLineRequest(
+                                    item.id(), onHand.subtract(BigDecimal.ONE)))));
+                    adjustmentService.submit(adjustment.id());
+                    break;
+                }
+            }
+        }
+        Integer pendingLeaves = jdbcTemplate.queryForObject(
+                "select count(*) from leave_requests where status = 'PENDING'", Integer.class);
+        if (pendingLeaves == null || pendingLeaves == 0) {
+            if (ctx.employees.size() >= 2) {
+                leaveRequestService.create(new SaveLeaveRequest(ctx.employees.get(0), LeaveType.ANNUAL,
+                        LocalDate.now().plusDays(7), LocalDate.now().plusDays(9),
+                        "Annual leave waiting for manager approval"));
+                leaveRequestService.create(new SaveLeaveRequest(ctx.employees.get(1), LeaveType.SICK,
+                        LocalDate.now().plusDays(2), LocalDate.now().plusDays(2),
+                        "Medical appointment waiting for approval"));
+            }
+        }
+    }
+
+    private int countPending(String table) {
+        Integer count = jdbcTemplate.queryForObject(
+                "select count(*) from " + table + " where status = 'PENDING_APPROVAL'", Integer.class);
+        return count == null ? 0 : count;
     }
 
     private boolean isAlreadySeeded() {

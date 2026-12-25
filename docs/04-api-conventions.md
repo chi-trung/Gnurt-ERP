@@ -140,7 +140,8 @@ Query params: `?page=0&size=20&sort=createdAt,desc&search=...&status=...&fromDat
 - `GET|POST      /hrm/payroll-runs`, `POST .../{id}/approve`, `POST .../{id}/post`, `POST .../{id}/pay`
 
 ### Reporting & Files (`/api/v1/reporting`, `/api/v1/files`)
-- `GET           /reporting/dashboard/summary` (KPI cards + revenue/expense trend + low stock alerts + pending approvals)
+- `GET           /reporting/dashboard/summary` (KPI cards + low stock alerts + pending approvals; optional `branchCode` scopes every KPI to one branch, blank = company-wide)
+- `GET           /reporting/dashboard/trend` (dense monthly series `{ month, revenue, cogs, grossProfit, invoiceCount }`; query `months` 1–24 default 6, optional `branchCode`; empty months return zeroes)
 - `GET           /reporting/exports/sales-summary` (Excel)
 - `GET           /reporting/exports/inventory-valuation` (Excel, filter `warehouseId`, `asOfDate`)
 - `GET           /reporting/exports/trial-balance` (Excel, filter `fromDate`, `toDate`)

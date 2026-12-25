@@ -121,6 +121,89 @@ class ReportingDashboardTest extends PostgresTestSupport {
                 .andExpect(jsonPath("$.data.overdueInvoices").isArray());
     }
 
+    @Test
+    void trendEndpointReturnsDenseMonthSeriesAndBranchScopedSummary() throws Exception {
+        String adminAuth = adminAuth();
+        String directorAuth = bearer("director@gnurt-erp.local");
+        String accountantAuth = bearer("accountant@gnurt-erp.local");
+
+        UUID customerId = createCustomer(adminAuth);
+        LocalDate today = LocalDate.now();
+        createPostedInvoice(accountantAuth, customerId, today, today.plusDays(15), "1000", "100");
+
+        // 6-point dense series ending with the current month
+        MvcResult result = mockMvc.perform(get("/api/v1/reporting/dashboard/trend")
+                        .header("Authorization", directorAuth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andReturn();
+        JsonNode trend = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
+        assertThat(trend).hasSize(6);
+        java.time.YearMonth current = java.time.YearMonth.now();
+        for (int i = 0; i < 6; i++) {
+            JsonNode point = trend.get(i);
+            assertThat(point.path("month").asText())
+                    .isEqualTo(current.minusMonths(5L - i).toString());
+            assertThat(point.path("revenue").decimalValue())
+                    .isEqualByComparingTo(point.path("revenue").decimalValue());
+            assertThat(point.path("grossProfit").decimalValue()).isEqualByComparingTo(
+                    point.path("revenue").decimalValue().subtract(point.path("cogs").decimalValue()));
+            assertThat(point.path("invoiceCount").isNumber()).isTrue();
+        }
+        JsonNode currentMonth = trend.get(5);
+        assertThat(currentMonth.path("revenue").decimalValue()).isGreaterThanOrEqualTo(new BigDecimal("1000"));
+        assertThat(currentMonth.path("invoiceCount").asLong()).isGreaterThanOrEqualTo(1);
+
+        // 24 months back: the oldest month is long before any data and must be zero-filled
+        MvcResult wide = mockMvc.perform(get("/api/v1/reporting/dashboard/trend")
+                        .param("months", "24")
+                        .param("branchCode", "BR-HCM")
+                        .header("Authorization", directorAuth))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode wideTrend = objectMapper.readTree(wide.getResponse().getContentAsString()).path("data");
+        assertThat(wideTrend).hasSize(24);
+        JsonNode oldest = wideTrend.get(0);
+        assertThat(oldest.path("month").asText())
+                .isEqualTo(java.time.YearMonth.now().minusMonths(23).toString());
+        assertThat(oldest.path("revenue").decimalValue()).isEqualByComparingTo("0");
+        assertThat(oldest.path("cogs").decimalValue()).isEqualByComparingTo("0");
+        assertThat(oldest.path("grossProfit").decimalValue()).isEqualByComparingTo("0");
+        assertThat(oldest.path("invoiceCount").asLong()).isZero();
+
+        // optional branch filter on both summary and trend
+        mockMvc.perform(get("/api/v1/reporting/dashboard/summary")
+                        .param("branchCode", "BR-HCM")
+                        .header("Authorization", directorAuth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.revenueMtd").exists())
+                .andExpect(jsonPath("$.data.pendingApprovalsCount").isNumber());
+        mockMvc.perform(get("/api/v1/reporting/dashboard/summary")
+                        .header("Authorization", directorAuth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.revenueMtd").exists());
+
+        // validation + not-found + security
+        mockMvc.perform(get("/api/v1/reporting/dashboard/trend")
+                        .param("months", "0")
+                        .header("Authorization", directorAuth))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.error.details[0].field").value("months"));
+        mockMvc.perform(get("/api/v1/reporting/dashboard/trend")
+                        .param("branchCode", "BR-NOPE")
+                        .header("Authorization", directorAuth))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("RESOURCE_NOT_FOUND"));
+        mockMvc.perform(get("/api/v1/reporting/dashboard/summary")
+                        .param("branchCode", "BR-NOPE")
+                        .header("Authorization", directorAuth))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("RESOURCE_NOT_FOUND"));
+        mockMvc.perform(get("/api/v1/reporting/dashboard/trend"))
+                .andExpect(status().isUnauthorized());
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private String bearer(String email) throws Exception {
