@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef, RowSelectionState } from '@tanstack/react-table'
 import dayjs from 'dayjs'
-import { Check, Download, Plus, RotateCcw, Search, X } from 'lucide-react'
+import { Check, Download, GitBranch, Plus, Printer, RotateCcw, Search, X } from 'lucide-react'
 import { extractApiErrorMessage } from '@/api/http'
+import { downloadDocumentPdf } from '@/lib/pdfDownload'
+import { useLocaleStore } from '@/stores/localeStore'
 import { purchasingApi, type PurchaseOrderDto } from '@/api/purchasingApi'
 import {
   BulkActionBar,
@@ -70,6 +72,7 @@ function downloadPurchaseOrdersCsv(rows: PurchaseOrderDto[], tr: (vi: string, en
 
 export function PurchaseOrdersPage() {
   const tr = useTr()
+  const locale = useLocaleStore((s) => s.locale)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [page, setPage] = useState(0)
@@ -196,8 +199,44 @@ export function PurchaseOrdersPage() {
         cell: ({ row }) => <StatusIndicator status={row.original.status} />,
         meta: { minWidth: 160 },
       },
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableSorting: false,
+        meta: { minWidth: 150, align: 'right' },
+        cell: ({ row }) => (
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              size="xs"
+              variant="ghost"
+              title={tr('Tải PDF đơn mua', 'Download PO PDF')}
+              onClick={() =>
+                void downloadDocumentPdf(
+                  `/purchasing/orders/${row.original.id}/pdf`,
+                  `${row.original.poNo}.pdf`,
+                  locale === 'vi',
+                )
+              }
+            >
+              <Printer className="h-3.5 w-3.5" strokeWidth={1.7} />
+              PDF
+            </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              title={tr('Truy vết chứng từ', 'Trace document lineage')}
+              onClick={() =>
+                navigate(`/reporting/traceability?entityType=PO&entityId=${row.original.id}`)
+              }
+            >
+              <GitBranch className="h-3.5 w-3.5" strokeWidth={1.7} />
+              {tr('Truy vết', 'Trace')}
+            </Button>
+          </div>
+        ),
+      },
     ],
-    [tr],
+    [tr, locale, navigate],
   )
 
   const parsedError = query.error ? extractApiErrorMessage(query.error) : null
