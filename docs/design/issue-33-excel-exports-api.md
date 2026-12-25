@@ -61,8 +61,8 @@ Current stock valuation per `(warehouse, product)` from `stock_balances`:
 `Warehouse Code | Warehouse Name | SKU | Product Name | UoM | On Hand | Reserved | Available | Avg Unit Cost | Total Value`
 
 - `Available` = `on_hand_qty − reserved_qty`
-- `Avg Unit Cost` = `stock_balances.avg_cost` (Moving Average Cost maintained by inventory)
-- `Total Value` = `on_hand_qty × avg_cost`, rounded `HALF_UP` to 2 decimals for display
+- `Avg Unit Cost` = `stock_balances.moving_avg_cost` (Moving Average Cost maintained by inventory)
+- `Total Value` = `on_hand_qty × moving_avg_cost`, rounded `HALF_UP` to 2 decimals for display
 - `TOTAL` row sums `On Hand`, `Available`, `Total Value`.
 
 ### 3.3 Trial Balance
@@ -93,7 +93,7 @@ Posted journal lines in the date range grouped per account:
   back with POI `XSSFWorkbook`.
 - Sales summary: bold header cell, numeric (not string) revenue cell, totals row equals the sum
   of data rows.
-- Inventory valuation: `Total Value` cell is numeric and equals `on_hand × avg_cost`.
+- Inventory valuation: `Total Value` cell is numeric and equals `on_hand × moving_avg_cost`.
 - Trial balance: total debit equals total credit, and both are numeric cells.
 - `fromDate > toDate` → `400 VALIDATION_ERROR`.
 - RBAC: a user without `reporting:export:execute` (e.g. a freshly created role-less user is not
