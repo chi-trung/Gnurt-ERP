@@ -48,8 +48,12 @@ export function LoginPage() {
     <div className="flex min-h-screen w-full flex-col bg-canvas text-ink">
       <header className="flex h-[52px] items-center justify-between border-b border-sidebar-border bg-sidebar px-6 text-white">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-[4px] bg-brand-bright font-mono text-[11px] font-semibold text-white">
-            GE
+          <div className="flex h-7 w-7 items-center justify-center rounded-[5px] bg-gradient-to-br from-[#3b82f6] via-[#2563eb] to-[#1d4e89] shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 2L3 7l9 5 9-5-9-5z" />
+              <path d="M3 12l9 5 9-5" />
+              <path d="M3 17l9 5 9-5" />
+            </svg>
           </div>
           <span className="text-[13.5px] font-semibold tracking-tight">
             gnurt-erp

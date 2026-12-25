@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { useLocaleStore } from '@/stores/localeStore'
 import { cn } from '@/lib/utils'
 
 interface SlideOverDrawerProps {
@@ -33,6 +34,7 @@ export function SlideOverDrawer({
   footer,
   children,
 }: SlideOverDrawerProps) {
+  const locale = useLocaleStore((s) => s.locale)
   useEffect(() => {
     if (!open) return
     const onKeyDown = (e: KeyboardEvent) => {
@@ -73,7 +75,7 @@ export function SlideOverDrawer({
             type="button"
             onClick={onClose}
             className="rounded-[4px] p-1 text-ink-muted hover:bg-surface-muted hover:text-ink"
-            aria-label="Close panel"
+            aria-label={locale === 'vi' ? 'Đóng bảng' : 'Close panel'}
           >
             <X className="h-4 w-4" strokeWidth={1.8} />
           </button>

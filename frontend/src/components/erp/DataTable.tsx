@@ -58,7 +58,7 @@ export function DataTable<TData extends { id: string }>({
   columns,
   loading = false,
   error = null,
-  emptyTitle = 'No records match the current filters.',
+  emptyTitle,
   emptyAction,
   enableRowSelection = false,
   rowSelection = {},
@@ -70,6 +70,11 @@ export function DataTable<TData extends { id: string }>({
   const [sorting, setSorting] = useState<SortingState>([])
   const locale = useLocaleStore((s) => s.locale)
   const t = UI_TEXT[locale]
+  const resolvedEmptyTitle =
+    emptyTitle ??
+    (locale === 'vi'
+      ? 'Không có bản ghi nào khớp với bộ lọc hiện tại.'
+      : 'No records match the current filters.')
 
   const table = useReactTable({
     data,
@@ -212,7 +217,7 @@ export function DataTable<TData extends { id: string }>({
             ) : table.getRowModel().rows.length === 0 ? (
               <tr>
                 <td colSpan={colCount} className="px-4 py-10 text-center">
-                  <p className="text-[13px] text-ink-secondary">{emptyTitle}</p>
+                  <p className="text-[13px] text-ink-secondary">{resolvedEmptyTitle}</p>
                   {emptyAction && <div className="mt-3">{emptyAction}</div>}
                 </td>
               </tr>
@@ -270,7 +275,7 @@ export function DataTable<TData extends { id: string }>({
               value={pagination.size}
               onChange={(e) => pagination.onPageSizeChange(Number(e.target.value))}
               className="h-[26px] rounded-[3px] border border-border-strong bg-surface px-1.5 text-[11px] tabular-nums text-ink focus:border-brand focus:outline-none"
-              aria-label="Rows per page"
+              aria-label={locale === 'vi' ? 'Số dòng mỗi trang' : 'Rows per page'}
             >
               {[20, 50, 100].map((size) => (
                 <option key={size} value={size}>

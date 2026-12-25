@@ -1,18 +1,43 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Plus, RotateCcw, Search } from 'lucide-react'
+import dayjs from 'dayjs'
+import { Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { extractApiErrorMessage } from '@/api/http'
-import { purchasingApi, type SupplierBillDto } from '@/api/purchasingApi'
+import { masterdataApi } from '@/api/masterdataApi'
+import {
+  purchasingApi,
+  type SaveBillRequest,
+  type SupplierBillDto,
+} from '@/api/purchasingApi'
 import {
   ConfirmActionDialog,
   CurrencyText,
   DataTable,
   PermissionGate,
+  SlideOverDrawer,
   StatusIndicator,
 } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
 import { useTr } from '@/i18n/useTr'
+
+interface BillFormLine {
+  productId: string
+  description: string
+  qty: string
+  unitPrice: string
+  taxRate: string
+}
+
+function emptyBillLine(defaultTaxRate: number): BillFormLine {
+  return {
+    productId: '',
+    description: '',
+    qty: '1',
+    unitPrice: '0',
+    taxRate: String(defaultTaxRate),
+  }
+}
 
 export function SupplierBillsPage() {
   const tr = useTr()
@@ -22,10 +47,82 @@ export function SupplierBillsPage() {
   const [search, setSearch] = useState('')
   const [targetBill, setTargetBill] = useState<SupplierBillDto | null>(null)
 
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [supplierId, setSupplierId] = useState('')
+  const [supplierInvoiceRef, setSupplierInvoiceRef] = useState('')
+  const [poId, setPoId] = useState('')
+  const [billDate, setBillDate] = useState(() => dayjs().format('YYYY-MM-DD'))
+  const [dueDate, setDueDate] = useState(() => dayjs().add(30, 'day').format('YYYY-MM-DD'))
+  const [lines, setLines] = useState<BillFormLine[]>([emptyBillLine(10)])
+  const [formError, setFormError] = useState<string | null>(null)
+
   const query = useQuery({
     queryKey: ['purchasing', 'bills', { page, size, search }],
     queryFn: () => purchasingApi.listBills({ page, size, search: search.trim() || undefined }),
     retry: false,
+  })
+
+  const suppliersQuery = useQuery({
+    queryKey: ['masterdata', 'suppliers', 'active-options'],
+    queryFn: () => masterdataApi.listSuppliers({ page: 0, size: 200, isActive: true }),
+    enabled: drawerOpen,
+    retry: false,
+  })
+
+  const ordersQuery = useQuery({
+    queryKey: ['purchasing', 'orders', 'bill-ref-options'],
+    queryFn: () => purchasingApi.listOrders({ page: 0, size: 100 }),
+    enabled: drawerOpen,
+    retry: false,
+  })
+
+  const productsQuery = useQuery({
+    queryKey: ['masterdata', 'products', 'active-options'],
+    queryFn: () => masterdataApi.listProducts({ page: 0, size: 200, isActive: true }),
+    enabled: drawerOpen,
+    retry: false,
+  })
+
+  const taxesQuery = useQuery({
+    queryKey: ['masterdata', 'taxes'],
+    queryFn: () => masterdataApi.listTaxes(),
+    enabled: drawerOpen,
+    retry: false,
+  })
+
+  const suppliers = suppliersQuery.data?.items ?? []
+  const orders = ordersQuery.data?.items ?? []
+  const products = productsQuery.data?.items ?? []
+  const taxRates = useMemo(() => {
+    const active = (taxesQuery.data ?? []).filter((t) => t.isActive && t.rate != null)
+    if (active.length === 0) return [0, 5, 8, 10]
+    return Array.from(new Set(active.map((t) => Number(t.rate)))).sort((a, b) => a - b)
+  }, [taxesQuery.data])
+  const defaultTaxRate = useMemo(() => {
+    const def = (taxesQuery.data ?? []).find((t) => t.isActive && t.isDefault && t.rate != null)
+    return def ? Number(def.rate) : (taxRates.includes(10) ? 10 : (taxRates[0] ?? 0))
+  }, [taxesQuery.data, taxRates])
+
+  const resetForm = () => {
+    setSupplierId('')
+    setSupplierInvoiceRef('')
+    setPoId('')
+    setBillDate(dayjs().format('YYYY-MM-DD'))
+    setDueDate(dayjs().add(30, 'day').format('YYYY-MM-DD'))
+    setLines([emptyBillLine(defaultTaxRate)])
+    setFormError(null)
+  }
+
+  const createMutation = useMutation({
+    mutationFn: (payload: SaveBillRequest) => purchasingApi.createBill(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['purchasing', 'bills'] })
+      setDrawerOpen(false)
+      resetForm()
+    },
+    onError: (err) => {
+      setFormError(extractApiErrorMessage(err).message)
+    },
   })
 
   const postMutation = useMutation({
@@ -35,6 +132,121 @@ export function SupplierBillsPage() {
       setTargetBill(null)
     },
   })
+
+  const totals = useMemo(() => {
+    let subtotal = 0
+    let tax = 0
+    for (const line of lines) {
+      const qty = Number(line.qty) || 0
+      const price = Number(line.unitPrice) || 0
+      const rate = Number(line.taxRate) || 0
+      const net = qty * price
+      subtotal += net
+      tax += net * (rate / 100)
+    }
+    return { subtotal, tax, total: subtotal + tax }
+  }, [lines])
+
+  const handleOpenCreate = () => {
+    resetForm()
+    setDrawerOpen(true)
+  }
+
+  const handleSelectPo = async (nextPoId: string) => {
+    setPoId(nextPoId)
+    if (!nextPoId) return
+    const summary = orders.find((o) => o.id === nextPoId)
+    if (summary) setSupplierId(summary.supplierId)
+    try {
+      const detail = await purchasingApi.getOrder(nextPoId)
+      setSupplierId(detail.supplierId)
+      if (detail.lines && detail.lines.length > 0) {
+        setLines(
+          detail.lines.map((l) => ({
+            productId: l.productId,
+            description: l.productName ?? l.sku ?? '',
+            qty: String(Number(l.orderedQty)),
+            unitPrice: String(Number(l.unitPrice)),
+            taxRate: String(Number(l.taxRate)),
+          })),
+        )
+      }
+    } catch {
+      // keep manual lines if detail fetch fails
+    }
+  }
+
+  const handleUpdateLine = (idx: number, patch: Partial<BillFormLine>) => {
+    setLines((prev) => prev.map((row, i) => (i === idx ? { ...row, ...patch } : row)))
+  }
+
+  const handleSubmit = () => {
+    setFormError(null)
+    if (!supplierId) {
+      setFormError(tr('Vui lòng chọn nhà cung cấp.', 'Please select a supplier.'))
+      return
+    }
+    if (!billDate || !dueDate) {
+      setFormError(
+        tr('Vui lòng chọn ngày hóa đơn và hạn thanh toán.', 'Please select bill date and due date.'),
+      )
+      return
+    }
+    if (dueDate < billDate) {
+      setFormError(
+        tr(
+          'Hạn thanh toán phải lớn hơn hoặc bằng ngày hóa đơn.',
+          'Due date must be on or after the bill date.',
+        ),
+      )
+      return
+    }
+    if (lines.length === 0) {
+      setFormError(tr('Cần ít nhất một dòng hóa đơn.', 'At least one bill line is required.'))
+      return
+    }
+    const payloadLines: SaveBillRequest['lines'] = []
+    for (const line of lines) {
+      const description = line.description.trim()
+      if (!description) {
+        setFormError(
+          tr('Mô tả dòng hóa đơn không được để trống.', 'Every bill line requires a description.'),
+        )
+        return
+      }
+      const qty = Number(line.qty)
+      const unitPrice = Number(line.unitPrice)
+      const taxRate = Number(line.taxRate || '0')
+      if (!Number.isFinite(qty) || qty <= 0) {
+        setFormError(tr('Số lượng phải lớn hơn 0.', 'Quantity must be greater than zero.'))
+        return
+      }
+      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+        setFormError(tr('Đơn giá phải >= 0.', 'Unit price must be >= 0.'))
+        return
+      }
+      if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) {
+        setFormError(tr('Thuế GTGT phải từ 0% đến 100%.', 'Tax rate must be between 0% and 100%.'))
+        return
+      }
+      payloadLines.push({
+        productId: line.productId || undefined,
+        description,
+        qty,
+        unitPrice,
+        taxRate,
+      })
+    }
+
+    createMutation.mutate({
+      supplierInvoiceRef: supplierInvoiceRef.trim() || undefined,
+      supplierId,
+      poId: poId || undefined,
+      billDate,
+      dueDate,
+      lines: payloadLines,
+    })
+  }
 
   const columns = useMemo<ColumnDef<SupplierBillDto>[]>(
     () => [
@@ -105,13 +317,13 @@ export function SupplierBillsPage() {
           row.original.status === 'DRAFT' ? (
             <PermissionGate permission="purchasing:bill:post">
               <Button size="xs" variant="primary" onClick={() => setTargetBill(row.original)}>
-                Post
+                {tr('Ghi sổ', 'Post')}
               </Button>
             </PermissionGate>
           ) : null,
       },
     ],
-    [],
+    [tr],
   )
 
   const parsedError = query.error ? extractApiErrorMessage(query.error) : null
@@ -132,7 +344,7 @@ export function SupplierBillsPage() {
         </div>
 
         <PermissionGate permission="purchasing:bill:write">
-          <Button variant="primary">
+          <Button variant="primary" onClick={handleOpenCreate}>
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
             {tr('Tạo hóa đơn mới', 'New Bill')}
           </Button>
@@ -146,14 +358,14 @@ export function SupplierBillsPage() {
             type="text"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(0) }}
-            placeholder="Search bill number or supplier..."
+            placeholder={tr('Tìm số hóa đơn hoặc nhà cung cấp...', 'Search bill number or supplier...')}
             className="h-[32px] w-full rounded-[3px] border border-border-strong bg-surface pl-8 pr-2.5 text-[12.5px] text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
           />
         </div>
         {search && (
           <Button size="sm" variant="ghost" onClick={() => { setSearch(''); setPage(0) }}>
             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
-            Reset
+            {tr('Đặt lại', 'Reset')}
           </Button>
         )}
       </div>
@@ -178,11 +390,272 @@ export function SupplierBillsPage() {
         }}
       />
 
+      <SlideOverDrawer
+        open={drawerOpen}
+        size="lg"
+        title={tr('Tạo hóa đơn nhà cung cấp', 'New Supplier Bill')}
+        subtitle={tr(
+          'Lập hóa đơn nháp (DRAFT) trước khi ghi sổ công nợ phải trả.',
+          'Create a DRAFT supplier bill prior to posting Accounts Payable.',
+        )}
+        onClose={() => {
+          if (!createMutation.isPending) setDrawerOpen(false)
+        }}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={createMutation.isPending}
+              onClick={() => setDrawerOpen(false)}
+            >
+              {tr('Hủy', 'Cancel')}
+            </Button>
+            <Button
+              variant="primary"
+              loading={createMutation.isPending}
+              onClick={handleSubmit}
+            >
+              {tr('Lưu nháp', 'Save Draft')}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {formError && (
+            <div className="rounded-[3px] border border-status-danger/40 bg-[#fef2f2] px-3 py-2 text-[12px] text-status-danger">
+              {formError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                {tr('Đơn đặt mua tham chiếu', 'Reference PO')}
+              </label>
+              <select
+                value={poId}
+                onChange={(e) => { void handleSelectPo(e.target.value) }}
+                disabled={ordersQuery.isLoading}
+                className="h-[34px] w-full rounded-[3px] border border-border-strong bg-surface px-2.5 text-[12.5px] focus:border-brand focus:outline-none disabled:bg-canvas"
+              >
+                <option value="">{tr('Không liên kết PO', 'No linked PO')}</option>
+                {orders.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.poNo} — {o.supplierName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                {tr('Số hóa đơn NCC', 'Supplier Invoice Ref')}
+              </label>
+              <input
+                type="text"
+                maxLength={64}
+                value={supplierInvoiceRef}
+                onChange={(e) => setSupplierInvoiceRef(e.target.value)}
+                placeholder="INV-2026-001"
+                className="h-[34px] w-full rounded-[3px] border border-border-strong bg-surface px-2.5 font-mono text-[12.5px] focus:border-brand focus:outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                {tr('Nhà cung cấp', 'Supplier')} <span className="text-status-danger">*</span>
+              </label>
+              <select
+                value={supplierId}
+                onChange={(e) => setSupplierId(e.target.value)}
+                disabled={suppliersQuery.isLoading}
+                className="h-[34px] w-full rounded-[3px] border border-border-strong bg-surface px-2.5 text-[12.5px] focus:border-brand focus:outline-none disabled:bg-canvas"
+              >
+                <option value="">
+                  {suppliersQuery.isLoading
+                    ? tr('Đang tải nhà cung cấp...', 'Loading suppliers...')
+                    : tr('Chọn nhà cung cấp...', 'Select supplier...')}
+                </option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.code} — {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                {tr('Ngày hóa đơn', 'Bill Date')} <span className="text-status-danger">*</span>
+              </label>
+              <input
+                type="date"
+                value={billDate}
+                onChange={(e) => setBillDate(e.target.value)}
+                className="h-[34px] w-full rounded-[3px] border border-border-strong bg-surface px-2.5 text-[12.5px] tabular-nums focus:border-brand focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                {tr('Hạn thanh toán', 'Due Date')} <span className="text-status-danger">*</span>
+              </label>
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="h-[34px] w-full rounded-[3px] border border-border-strong bg-surface px-2.5 text-[12.5px] tabular-nums focus:border-brand focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t border-border pt-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-secondary">
+                {tr(`Dòng hóa đơn (${lines.length})`, `Bill Lines (${lines.length})`)}
+              </span>
+              <Button
+                size="xs"
+                variant="secondary"
+                onClick={() => setLines((prev) => [...prev, emptyBillLine(defaultTaxRate)])}
+              >
+                <Plus className="h-3 w-3" strokeWidth={1.8} />
+                {tr('Thêm dòng', 'Add Line')}
+              </Button>
+            </div>
+
+            <div className="space-y-2.5">
+              {lines.map((line, idx) => {
+                const numericRate = Number(line.taxRate)
+                const rowTaxOptions = taxRates.includes(numericRate)
+                  ? taxRates
+                  : [...taxRates, numericRate].sort((a, b) => a - b)
+
+                return (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-1 gap-2 rounded-[4px] border border-border bg-canvas/40 p-2.5 sm:grid-cols-12"
+                  >
+                    <div className="flex items-center gap-2 sm:col-span-5">
+                      <select
+                        value={line.productId}
+                        onChange={(e) => {
+                          const selected = products.find((p) => p.id === e.target.value)
+                          handleUpdateLine(idx, {
+                            productId: e.target.value,
+                            description:
+                              selected && !line.description.trim()
+                                ? `${selected.sku} — ${selected.name}`
+                                : line.description,
+                            unitPrice:
+                              selected && Number(line.unitPrice) === 0 && selected.standardCost != null
+                                ? String(Number(selected.standardCost))
+                                : line.unitPrice,
+                          })
+                        }}
+                        className="h-[30px] min-w-0 flex-1 rounded-[3px] border border-border-strong bg-surface px-2 text-[12px] focus:border-brand focus:outline-none"
+                      >
+                        <option value="">{tr('Sản phẩm (tùy chọn)', 'Product (optional)')}</option>
+                        {products.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.sku} — {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex items-center gap-1.5 sm:col-span-7">
+                      <input
+                        type="text"
+                        maxLength={255}
+                        value={line.description}
+                        onChange={(e) => handleUpdateLine(idx, { description: e.target.value })}
+                        placeholder={tr('Mô tả chi phí / hàng hóa *', 'Line description *')}
+                        className="h-[30px] min-w-0 flex-1 rounded-[3px] border border-border-strong bg-surface px-2 text-[12px] focus:border-brand focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={lines.length <= 1}
+                        onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}
+                        aria-label={tr('Xóa dòng', 'Remove line')}
+                        className="rounded-[2px] p-1 text-ink-muted hover:bg-surface-muted hover:text-status-danger disabled:opacity-30"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+                      </button>
+                    </div>
+
+                    <div className="sm:col-span-3">
+                      <label className="mb-0.5 block text-[10.5px] text-ink-muted">
+                        {tr('Số lượng', 'Qty')} *
+                      </label>
+                      <input
+                        type="number"
+                        min={0.0001}
+                        step="any"
+                        value={line.qty}
+                        onChange={(e) => handleUpdateLine(idx, { qty: e.target.value })}
+                        className="h-[30px] w-full rounded-[3px] border border-border-strong bg-surface px-2 text-right text-[12px] tabular-nums focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-5">
+                      <label className="mb-0.5 block text-[10.5px] text-ink-muted">
+                        {tr('Đơn giá (VND)', 'Unit Price (VND)')} *
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={line.unitPrice}
+                        onChange={(e) => handleUpdateLine(idx, { unitPrice: e.target.value })}
+                        className="h-[30px] w-full rounded-[3px] border border-border-strong bg-surface px-2 text-right text-[12px] tabular-nums focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-4">
+                      <label className="mb-0.5 block text-[10.5px] text-ink-muted">
+                        {tr('Thuế GTGT %', 'VAT %')}
+                      </label>
+                      <select
+                        value={line.taxRate}
+                        onChange={(e) => handleUpdateLine(idx, { taxRate: e.target.value })}
+                        className="h-[30px] w-full rounded-[3px] border border-border-strong bg-surface px-2 text-right text-[12px] tabular-nums focus:border-brand focus:outline-none"
+                      >
+                        {rowTaxOptions.map((rate) => (
+                          <option key={rate} value={String(rate)}>
+                            {rate}%
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div className="space-y-1 border-t border-border pt-2.5 text-[12.5px]">
+              <div className="flex justify-between">
+                <span className="text-ink-secondary">{tr('Tạm tính', 'Subtotal')}</span>
+                <CurrencyText value={totals.subtotal} />
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-secondary">{tr('Thuế GTGT', 'VAT')}</span>
+                <CurrencyText value={totals.tax} />
+              </div>
+              <div className="flex justify-between border-t border-border-strong pt-1.5 text-[13.5px] font-semibold">
+                <span className="text-ink">{tr('Tổng cộng', 'Grand Total')}</span>
+                <CurrencyText value={totals.total} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </SlideOverDrawer>
+
       <ConfirmActionDialog
         open={Boolean(targetBill)}
-        title={`Post Supplier Bill ${targetBill?.billNo}?`}
-        impactSummary="Posts balanced double-entry Journal Entry (DR 2020 GRNI + DR 1310 Input VAT / CR 2010 AP). Once posted, this bill cannot be edited or deleted."
-        confirmLabel="Post Bill"
+        title={tr(`Ghi sổ hóa đơn nhà cung cấp ${targetBill?.billNo}?`, `Post Supplier Bill ${targetBill?.billNo}?`)}
+        impactSummary={tr(
+          'Ghi nhận bút toán cân bằng Nợ hàng về chưa hóa đơn (2020) + Nợ thuế GTGT đầu vào (1310) / Có phải trả nhà cung cấp (2010). Hóa đơn đã ghi sổ không thể chỉnh sửa hoặc xóa.',
+          'Posts balanced double-entry Journal Entry (DR 2020 GRNI + DR 1310 Input VAT / CR 2010 AP). Once posted, this bill cannot be edited or deleted.',
+        )}
+        confirmLabel={tr('Ghi sổ hóa đơn', 'Post Bill')}
         tone="primary"
         loading={postMutation.isPending}
         onCancel={() => setTargetBill(null)}

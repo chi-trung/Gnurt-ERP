@@ -65,9 +65,60 @@ export interface ProfitAndLossDto {
   netProfit: string | number
 }
 
+export interface JournalLineRequest {
+  accountId: string
+  partnerType?: string
+  partnerId?: string
+  debit?: number
+  credit?: number
+  lineNote?: string
+}
+
+export interface CreateJournalEntryRequest {
+  postingDate: string
+  description: string
+  sourceType?:
+    | 'MANUAL'
+    | 'GRN'
+    | 'BILL'
+    | 'SUPPLIER_PAYMENT'
+    | 'DO'
+    | 'INVOICE'
+    | 'CUSTOMER_RECEIPT'
+    | 'SALES_RETURN'
+    | 'STOCK_ADJ'
+    | 'PAYROLL'
+  sourceId?: string
+  sourceNo?: string
+  lines: JournalLineRequest[]
+}
+
+export interface PaymentAllocationRequest {
+  targetType: 'SALES_INVOICE' | 'SUPPLIER_BILL'
+  targetId: string
+  allocatedAmount: number
+}
+
+export interface SavePaymentRequest {
+  paymentType: 'RECEIPT' | 'PAYMENT'
+  partnerType: 'CUSTOMER' | 'SUPPLIER'
+  partnerId: string
+  paymentDate: string
+  paymentMethod: 'CASH' | 'BANK_TRANSFER'
+  amount: number
+  referenceNote?: string
+  allocations?: PaymentAllocationRequest[]
+  version?: number
+}
+
 export const accountingApi = {
   async listJournals(params: { page: number; size: number; search?: string }): Promise<PageResponse<JournalEntryDto>> {
     const { data } = await http.get<ApiResponse<PageResponse<JournalEntryDto>>>('/accounting/journal-entries', { params })
+    return data.data
+  },
+
+  async createJournal(payload: CreateJournalEntryRequest): Promise<JournalEntryDto> {
+    const { data } = await http.post<ApiResponse<JournalEntryDto>>('/accounting/journal-entries', payload)
     return data.data
   },
 
@@ -83,6 +134,11 @@ export const accountingApi = {
 
   async listPayments(params: { page: number; size: number; paymentType?: string }): Promise<PageResponse<PaymentDto>> {
     const { data } = await http.get<ApiResponse<PageResponse<PaymentDto>>>('/accounting/payments', { params })
+    return data.data
+  },
+
+  async createPayment(payload: SavePaymentRequest): Promise<PaymentDto> {
+    const { data } = await http.post<ApiResponse<PaymentDto>>('/accounting/payments', payload)
     return data.data
   },
 

@@ -29,33 +29,80 @@ export interface StockLedgerDto {
   referenceNo: string
 }
 
+export interface GrnLineRequest {
+  poLineId: string
+  receivedQty: number
+}
+
+export interface SaveGrnRequest {
+  poId: string
+  receiptDate: string
+  notes?: string
+  lines: GrnLineRequest[]
+}
+
 export interface GrnDto {
   id: string
   grnNo: string
+  poId?: string
   poNo: string
+  supplierId?: string
   supplierName: string
+  warehouseId?: string
   warehouseCode: string
   receiptDate: string
   status: string
+  notes?: string
+  version?: number
+}
+
+export interface TransferLineRequest {
+  productId: string
+  qty: number
+}
+
+export interface SaveTransferRequest {
+  fromWarehouseId: string
+  toWarehouseId: string
+  transferDate: string
+  notes?: string
+  lines: TransferLineRequest[]
 }
 
 export interface StockTransferDto {
   id: string
   transferNo: string
+  fromWarehouseId?: string
   fromWarehouseCode: string
+  toWarehouseId?: string
   toWarehouseCode: string
   transferDate: string
   status: string
   notes?: string
+  version?: number
+}
+
+export interface AdjustmentLineRequest {
+  productId: string
+  countedQty: number
+}
+
+export interface SaveAdjustmentRequest {
+  warehouseId: string
+  adjustmentDate: string
+  reason: string
+  lines: AdjustmentLineRequest[]
 }
 
 export interface StockAdjustmentDto {
   id: string
   adjustmentNo: string
+  warehouseId?: string
   warehouseCode: string
   adjustmentDate: string
   reason: string
   status: string
+  version?: number
 }
 
 export interface InventoryListParams {
@@ -89,6 +136,11 @@ export const inventoryApi = {
     return data.data
   },
 
+  async createGrn(payload: SaveGrnRequest): Promise<GrnDto> {
+    const { data } = await http.post<ApiResponse<GrnDto>>('/inventory/grns', payload)
+    return data.data
+  },
+
   async confirmGrn(id: string): Promise<GrnDto> {
     const { data } = await http.post<ApiResponse<GrnDto>>(`/inventory/grns/${id}/confirm`)
     return data.data
@@ -98,6 +150,14 @@ export const inventoryApi = {
     const { data } = await http.get<ApiResponse<PageResponse<StockTransferDto>>>(
       '/inventory/transfers',
       { params },
+    )
+    return data.data
+  },
+
+  async createTransfer(payload: SaveTransferRequest): Promise<StockTransferDto> {
+    const { data } = await http.post<ApiResponse<StockTransferDto>>(
+      '/inventory/transfers',
+      payload,
     )
     return data.data
   },
@@ -113,6 +173,14 @@ export const inventoryApi = {
     const { data } = await http.get<ApiResponse<PageResponse<StockAdjustmentDto>>>(
       '/inventory/adjustments',
       { params },
+    )
+    return data.data
+  },
+
+  async createAdjustment(payload: SaveAdjustmentRequest): Promise<StockAdjustmentDto> {
+    const { data } = await http.post<ApiResponse<StockAdjustmentDto>>(
+      '/inventory/adjustments',
+      payload,
     )
     return data.data
   },

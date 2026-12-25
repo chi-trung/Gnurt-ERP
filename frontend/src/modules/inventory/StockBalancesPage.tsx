@@ -142,7 +142,7 @@ export function StockBalancesPage() {
             type="text"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(0) }}
-            placeholder="Search SKU or product name..."
+            placeholder={tr('Tìm mã SKU hoặc tên sản phẩm...', 'Search SKU or product name...')}
             className="h-[32px] w-full rounded-[3px] border border-border-strong bg-surface pl-8 pr-2.5 text-[12.5px] focus:border-brand focus:outline-none"
           />
         </div>
@@ -153,12 +153,12 @@ export function StockBalancesPage() {
             onChange={(e) => { setLowStockOnly(e.target.checked); setPage(0) }}
             className="h-3.5 w-3.5 rounded-[2px] border-border-strong accent-brand"
           />
-          Low stock only
+          {tr('Chỉ hiện hàng sắp hết', 'Low stock only')}
         </label>
         {(search || lowStockOnly) && (
           <Button size="sm" variant="ghost" onClick={() => { setSearch(''); setLowStockOnly(false); setPage(0) }}>
             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
-            Reset
+            {tr('Đặt lại', 'Reset')}
           </Button>
         )}
       </div>

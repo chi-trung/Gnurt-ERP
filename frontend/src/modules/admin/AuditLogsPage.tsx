@@ -7,7 +7,10 @@ import { extractApiErrorMessage } from '@/api/http'
 import { identityApi, type AuditLogDto } from '@/api/identityApi'
 import { DataTable } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { translateAuditAction, translateEntityType } from '@/i18n/referenceVi'
 import { useTr } from '@/i18n/useTr'
+import { exportRowsToCsv } from '@/lib/csvExport'
+import { useLocaleStore } from '@/stores/localeStore'
 
 /**
  * Immutable Audit Logs viewer — intentionally NO delete/edit checkboxes.
@@ -15,6 +18,7 @@ import { useTr } from '@/i18n/useTr'
  */
 export function AuditLogsPage() {
   const tr = useTr()
+  const locale = useLocaleStore((s) => s.locale)
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
   const [entityType, setEntityType] = useState('')
@@ -61,8 +65,8 @@ export function AuditLogsPage() {
         accessorKey: 'action',
         header: 'Action',
         cell: ({ row }) => (
-          <span className="font-mono text-[11.5px] font-medium text-brand">
-            {row.original.action}
+          <span className="text-[12px] font-medium text-brand">
+            {translateAuditAction(row.original.action, locale)}
           </span>
         ),
         meta: { minWidth: 140 },
@@ -71,8 +75,8 @@ export function AuditLogsPage() {
         accessorKey: 'entityType',
         header: 'Entity',
         cell: ({ row }) => (
-          <span className="font-mono text-[11.5px] text-ink-secondary">
-            {row.original.entityType}
+          <span className="text-[12px] text-ink-secondary">
+            {translateEntityType(row.original.entityType, locale)}
           </span>
         ),
         meta: { minWidth: 120 },
@@ -109,15 +113,30 @@ export function AuditLogsPage() {
             onClick={() => setSelectedLog(row.original)}
           >
             <Eye className="h-3.5 w-3.5" strokeWidth={1.6} />
-            View
+            {tr('Xem', 'View')}
           </Button>
         ),
       },
     ],
-    [],
+    [tr, locale],
   )
 
+  const auditRows = query.data?.items ?? []
   const parsedError = query.error ? extractApiErrorMessage(query.error) : null
+
+  const handleExportCsv = () => {
+    if (auditRows.length === 0) return
+    exportRowsToCsv(`audit-logs-${dayjs().format('YYYYMMDD-HHmm')}.csv`, auditRows, [
+      { header: tr('Thời gian (UTC)', 'Timestamp (UTC)'), value: (r) => dayjs(r.createdAt).format('YYYY-MM-DD HH:mm:ss') },
+      { header: tr('Người thao tác', 'Actor'), value: (r) => r.actorEmail },
+      { header: tr('Hành động', 'Action'), value: (r) => translateAuditAction(r.action, locale) },
+      { header: tr('Đối tượng', 'Entity'), value: (r) => translateEntityType(r.entityType, locale) },
+      { header: tr('Mã chứng từ', 'Reference No.'), value: (r) => r.entityNo ?? r.entityId },
+      { header: 'IP', value: (r) => r.ipAddress ?? '' },
+      { header: tr('Trước', 'Before'), value: (r) => (r.beforeJson ? JSON.stringify(r.beforeJson) : '') },
+      { header: tr('Sau', 'After'), value: (r) => (r.afterJson ? JSON.stringify(r.afterJson) : '') },
+    ])
+  }
 
   return (
     <div className="min-w-0 space-y-4">
@@ -131,7 +150,7 @@ export function AuditLogsPage() {
           </p>
         </div>
 
-        <Button variant="secondary" disabled={(query.data?.items.length ?? 0) === 0}>
+        <Button variant="secondary" disabled={auditRows.length === 0} onClick={handleExportCsv}>
           <Download className="h-3.5 w-3.5" strokeWidth={1.7} />
           {tr('Xuất Excel', 'Export Excel')}
         </Button>
@@ -146,15 +165,15 @@ export function AuditLogsPage() {
             setPage(0)
           }}
           className="h-[32px] rounded-[3px] border border-border-strong bg-surface px-2.5 text-[12.5px] text-ink focus:border-brand focus:outline-none"
-          aria-label="Filter by entity type"
+          aria-label={tr('Lọc theo loại đối tượng', 'Filter by entity type')}
         >
-          <option value="">All entity types</option>
-          <option value="SALES_ORDER">SALES_ORDER</option>
-          <option value="PURCHASE_ORDER">PURCHASE_ORDER</option>
-          <option value="GRN">GRN</option>
-          <option value="DELIVERY_ORDER">DELIVERY_ORDER</option>
-          <option value="JOURNAL_ENTRY">JOURNAL_ENTRY</option>
-          <option value="USER">USER</option>
+          <option value="">{tr('Tất cả loại đối tượng', 'All entity types')}</option>
+          <option value="SALES_ORDER">{tr('Đơn đặt bán hàng', 'SALES_ORDER')}</option>
+          <option value="PURCHASE_ORDER">{tr('Đơn đặt mua hàng', 'PURCHASE_ORDER')}</option>
+          <option value="GRN">{tr('Phiếu nhập kho', 'GRN')}</option>
+          <option value="DELIVERY_ORDER">{tr('Phiếu xuất kho', 'DELIVERY_ORDER')}</option>
+          <option value="JOURNAL_ENTRY">{tr('Bút toán kế toán', 'JOURNAL_ENTRY')}</option>
+          <option value="USER">{tr('Người dùng', 'USER')}</option>
         </select>
 
         <input
@@ -165,7 +184,7 @@ export function AuditLogsPage() {
             setPage(0)
           }}
           className="h-[32px] rounded-[3px] border border-border-strong bg-surface px-2.5 text-[12px] tabular-nums text-ink focus:border-brand focus:outline-none"
-          aria-label="From date"
+          aria-label={tr('Từ ngày', 'From date')}
         />
 
         <input
@@ -176,7 +195,7 @@ export function AuditLogsPage() {
             setPage(0)
           }}
           className="h-[32px] rounded-[3px] border border-border-strong bg-surface px-2.5 text-[12px] tabular-nums text-ink focus:border-brand focus:outline-none"
-          aria-label="To date"
+          aria-label={tr('Đến ngày', 'To date')}
         />
 
         {(entityType || fromDate || toDate) && (
@@ -191,7 +210,7 @@ export function AuditLogsPage() {
             }}
           >
             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
-            Reset
+            {tr('Đặt lại', 'Reset')}
           </Button>
         )}
       </div>
@@ -237,10 +256,10 @@ export function AuditLogsPage() {
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <div className="min-w-0">
                 <h2 className="truncate text-[14px] font-semibold text-ink">
-                  {selectedLog.action}
+                  {translateAuditAction(selectedLog.action, locale)}
                 </h2>
-                <div className="font-mono text-[11px] text-ink-muted">
-                  {selectedLog.entityType} · {selectedLog.entityNo ?? selectedLog.entityId}
+                <div className="text-[11px] text-ink-muted">
+                  {translateEntityType(selectedLog.entityType, locale)} · {selectedLog.entityNo ?? selectedLog.entityId}
                 </div>
               </div>
               <button
@@ -255,7 +274,7 @@ export function AuditLogsPage() {
             <div className="erp-scroll flex-1 space-y-4 overflow-y-auto p-4">
               <div>
                 <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                  Before State
+                  {tr('Trạng thái trước', 'Before State')}
                 </div>
                 <pre className="erp-scroll overflow-x-auto rounded-[3px] border border-border bg-canvas p-3 font-mono text-[11.5px] text-ink">
                   {JSON.stringify(selectedLog.beforeJson ?? null, null, 2)}
@@ -263,7 +282,7 @@ export function AuditLogsPage() {
               </div>
               <div>
                 <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                  After State
+                  {tr('Trạng thái sau', 'After State')}
                 </div>
                 <pre className="erp-scroll overflow-x-auto rounded-[3px] border border-border bg-canvas p-3 font-mono text-[11.5px] text-ink">
                   {JSON.stringify(selectedLog.afterJson ?? null, null, 2)}

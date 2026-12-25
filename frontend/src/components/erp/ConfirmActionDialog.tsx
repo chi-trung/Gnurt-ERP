@@ -116,7 +116,7 @@ export function ConfirmActionDialog({
             disabled={loading}
             onClick={onCancel}
             className="rounded-[2px] p-0.5 text-ink-muted hover:bg-surface-muted hover:text-ink disabled:opacity-40"
-            aria-label="Close dialog"
+            aria-label={locale === 'vi' ? 'Đóng hộp thoại' : 'Close dialog'}
           >
             <X className="h-4 w-4" strokeWidth={1.7} />
           </button>
@@ -151,7 +151,9 @@ export function ConfirmActionDialog({
               />
               {reasonRequired && reason.length > 0 && !reasonValid && (
                 <p className="text-[11px] text-status-danger">
-                  Please enter at least {minReasonLength} characters.
+                  {locale === 'vi'
+                    ? `Vui lòng nhập tối thiểu ${minReasonLength} ký tự.`
+                    : `Please enter at least ${minReasonLength} characters.`}
                 </p>
               )}
             </div>
@@ -160,11 +162,11 @@ export function ConfirmActionDialog({
           {typedConfirmValue && (
             <div className="space-y-1">
               <label className="block text-[12px] font-medium text-ink">
-                Type{' '}
+                {locale === 'vi' ? 'Nhập ' : 'Type '}
                 <code className="rounded-[2px] border border-border bg-canvas px-1 font-mono text-[11px] font-semibold">
                   {typedConfirmValue}
-                </code>{' '}
-                to confirm
+                </code>
+                {locale === 'vi' ? ' để xác nhận' : ' to confirm'}
               </label>
               <input
                 type="text"

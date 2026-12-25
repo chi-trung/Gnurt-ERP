@@ -7,15 +7,74 @@ import { extractApiErrorMessage } from '@/api/http'
 import { inventoryApi, type StockLedgerDto } from '@/api/inventoryApi'
 import { CurrencyText, DataTable } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
+import { translateEnum } from '@/i18n/messages'
 import { useTr } from '@/i18n/useTr'
+import { useLocaleStore } from '@/stores/localeStore'
 import { useAuthStore } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
+
+function escapeCsvCell(value: unknown): string {
+  const str = value == null ? '' : String(value)
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`
+  }
+  return str
+}
+
+function downloadStockLedgerCsv(
+  rows: StockLedgerDto[],
+  canReadCost: boolean,
+  locale: 'vi' | 'en',
+  tr: (vi: string, en: string) => string,
+) {
+  const headers = [
+    tr('Ngày (UTC)', 'Date (UTC)'),
+    tr('Kho', 'Warehouse'),
+    'SKU',
+    tr('Tên sản phẩm', 'Product Name'),
+    tr('Loại biến động', 'Movement Type'),
+    tr('SL thay đổi', 'Qty Delta'),
+    tr('Tồn sau GD', 'Balance After'),
+    ...(canReadCost
+      ? [tr('Đơn giá vốn', 'Unit Cost'), tr('Giá vốn BQ sau GD', 'Avg Cost After')]
+      : []),
+    tr('Số tham chiếu', 'Reference'),
+  ]
+  const csvLines = [
+    headers.map(escapeCsvCell).join(','),
+    ...rows.map((row) =>
+      [
+        dayjs(row.movementDate).format('YYYY-MM-DD HH:mm'),
+        row.warehouseCode,
+        row.sku,
+        row.productName,
+        translateEnum(row.movementType, locale),
+        row.qtyDelta,
+        row.balanceAfter,
+        ...(canReadCost ? [row.unitCost ?? '', row.avgCostAfter ?? ''] : []),
+        row.referenceNo,
+      ]
+        .map(escapeCsvCell)
+        .join(','),
+    ),
+  ]
+  const blob = new Blob([`\uFEFF${csvLines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `stock-ledger-${dayjs().format('YYYY-MM-DD')}.csv`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
 
 /**
  * Append-only immutable Stock Ledger — intentionally NO edit/delete checkboxes.
  */
 export function StockLedgerPage() {
   const tr = useTr()
+  const locale = useLocaleStore((s) => s.locale)
   const canReadCost = useAuthStore((s) => s.hasPermission('inventory:cost:read'))
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -33,6 +92,8 @@ export function StockLedgerPage() {
       }),
     retry: false,
   })
+
+  const items = query.data?.items ?? []
 
   const columns = useMemo<ColumnDef<StockLedgerDto>[]>(() => {
     const cols: ColumnDef<StockLedgerDto>[] = [
@@ -70,8 +131,8 @@ export function StockLedgerPage() {
         accessorKey: 'movementType',
         header: 'Type',
         cell: ({ row }) => (
-          <span className="font-mono text-[11px] font-medium text-ink">
-            {row.original.movementType}
+          <span className="text-[12px] font-medium text-ink">
+            {translateEnum(row.original.movementType, locale)}
           </span>
         ),
         meta: { minWidth: 115 },
@@ -140,7 +201,11 @@ export function StockLedgerPage() {
           </p>
         </div>
 
-        <Button variant="secondary" disabled={(query.data?.items.length ?? 0) === 0}>
+        <Button
+          variant="secondary"
+          disabled={items.length === 0}
+          onClick={() => downloadStockLedgerCsv(items, canReadCost, locale, tr)}
+        >
           <Download className="h-3.5 w-3.5" strokeWidth={1.7} />
           {tr('Xuất Excel', 'Export Excel')}
         </Button>
@@ -153,28 +218,29 @@ export function StockLedgerPage() {
             type="text"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(0) }}
-            placeholder="Search SKU or reference..."
+            placeholder={tr('Tìm mã SKU hoặc số tham chiếu...', 'Search SKU or reference...')}
             className="h-[32px] w-full rounded-[3px] border border-border-strong bg-surface pl-8 pr-2.5 text-[12.5px] focus:border-brand focus:outline-none"
           />
         </div>
         <select
           value={movementType}
           onChange={(e) => { setMovementType(e.target.value); setPage(0) }}
+          aria-label={tr('Lọc theo loại biến động', 'Filter by movement type')}
           className="h-[32px] rounded-[3px] border border-border-strong bg-surface px-2.5 text-[12.5px] focus:border-brand focus:outline-none"
         >
-          <option value="">All types</option>
-          <option value="IN">IN</option>
-          <option value="OUT">OUT</option>
-          <option value="TRANSFER_IN">TRANSFER_IN</option>
-          <option value="TRANSFER_OUT">TRANSFER_OUT</option>
-          <option value="ADJ_IN">ADJ_IN</option>
-          <option value="ADJ_OUT">ADJ_OUT</option>
-          <option value="RETURN_IN">RETURN_IN</option>
+          <option value="">{tr('Tất cả loại', 'All types')}</option>
+          <option value="IN">{tr('Nhập kho', 'IN')}</option>
+          <option value="OUT">{tr('Xuất kho', 'OUT')}</option>
+          <option value="TRANSFER_IN">{tr('Nhận chuyển kho', 'TRANSFER_IN')}</option>
+          <option value="TRANSFER_OUT">{tr('Xuất chuyển kho', 'TRANSFER_OUT')}</option>
+          <option value="ADJ_IN">{tr('Điều chỉnh tăng', 'ADJ_IN')}</option>
+          <option value="ADJ_OUT">{tr('Điều chỉnh giảm', 'ADJ_OUT')}</option>
+          <option value="RETURN_IN">{tr('Khách trả hàng', 'RETURN_IN')}</option>
         </select>
         {(search || movementType) && (
           <Button size="sm" variant="ghost" onClick={() => { setSearch(''); setMovementType(''); setPage(0) }}>
             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
-            Reset
+            {tr('Đặt lại', 'Reset')}
           </Button>
         )}
       </div>
