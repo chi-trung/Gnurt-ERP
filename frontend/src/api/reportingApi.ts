@@ -32,6 +32,14 @@ export interface DashboardSummaryDto {
   overdueInvoices: OverdueInvoiceDto[]
 }
 
+export interface DashboardTrendPointDto {
+  month: string
+  revenue: string | number
+  cogs: string | number
+  grossProfit: string | number
+  invoiceCount?: number
+}
+
 export interface ApprovalItemDto {
   id: string
   docType: 'PR' | 'PO' | 'SO' | 'STOCK_ADJUSTMENT' | 'SALES_RETURN' | 'LEAVE_REQUEST'
@@ -43,9 +51,23 @@ export interface ApprovalItemDto {
 }
 
 export const reportingApi = {
-  async getDashboardSummary(): Promise<DashboardSummaryDto> {
+  async getDashboardSummary(branchCode?: string): Promise<DashboardSummaryDto> {
+    const params = branchCode && branchCode !== 'ALL' ? { branchCode } : undefined
     const { data } = await http.get<ApiResponse<DashboardSummaryDto>>(
       '/reporting/dashboard/summary',
+      { params },
+    )
+    return data.data
+  },
+
+  async getDashboardTrend(months = 6, branchCode?: string): Promise<DashboardTrendPointDto[]> {
+    const params: Record<string, string | number> = { months }
+    if (branchCode && branchCode !== 'ALL') {
+      params.branchCode = branchCode
+    }
+    const { data } = await http.get<ApiResponse<DashboardTrendPointDto[]>>(
+      '/reporting/dashboard/trend',
+      { params },
     )
     return data.data
   },

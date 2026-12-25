@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -5,7 +6,9 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
   LabelList,
+  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -45,6 +48,7 @@ import { reportingApi } from '@/api/reportingApi'
 import { CurrencyText } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
 import { UI_TEXT } from '@/i18n/messages'
+import { useBranchStore } from '@/stores/branchStore'
 import { useLocaleStore } from '@/stores/localeStore'
 import { cn } from '@/lib/utils'
 
@@ -167,16 +171,68 @@ function FinanceTooltip({ active, payload, isVi }: FinanceTooltipProps) {
   )
 }
 
+interface TrendTooltipProps {
+  active?: boolean
+  label?: string
+  payload?: Array<{ dataKey?: string; value?: number; color?: string }>
+  isVi: boolean
+}
+
+function TrendTooltip({ active, label, payload, isVi }: TrendTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null
+  const labelMap: Record<string, string> = {
+    revenue: isVi ? 'Doanh thu' : 'Revenue',
+    cogs: isVi ? 'Giá vốn hàng bán' : 'COGS',
+    grossProfit: isVi ? 'Lợi nhuận gộp' : 'Gross Profit',
+  }
+  return (
+    <div className="min-w-[200px] rounded-[6px] border border-border-strong bg-surface px-3.5 py-2.5 shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
+      <div className="mb-1.5 border-b border-border pb-1 text-[11.5px] font-semibold text-ink">
+        {label}
+      </div>
+      <div className="space-y-1">
+        {payload.map((entry) => (
+          <div key={String(entry.dataKey)} className="flex items-center justify-between gap-4 text-[12px]">
+            <span className="flex items-center gap-1.5 text-ink-secondary">
+              <span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: entry.color }} />
+              {labelMap[String(entry.dataKey)] ?? String(entry.dataKey)}
+            </span>
+            <span className="font-semibold tabular-nums text-ink">
+              {formatFullVnd(Number(entry.value ?? 0), isVi)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function DashboardPage() {
   const locale = useLocaleStore((s) => s.locale)
+  const branchScope = useBranchStore((s) => s.branchScope)
   const t = UI_TEXT[locale]
   const isVi = locale === 'vi'
+  const [chartMode, setChartMode] = useState<'mtd' | 'trend'>('mtd')
 
   const query = useQuery({
-    queryKey: ['reporting', 'dashboard', 'summary'],
-    queryFn: reportingApi.getDashboardSummary,
+    queryKey: ['reporting', 'dashboard', 'summary', branchScope],
+    queryFn: () => reportingApi.getDashboardSummary(branchScope),
     retry: false,
   })
+
+  const trendQuery = useQuery({
+    queryKey: ['reporting', 'dashboard', 'trend', branchScope],
+    queryFn: () => reportingApi.getDashboardTrend(6, branchScope),
+    retry: false,
+    enabled: chartMode === 'trend',
+  })
+
+  const trendData = (trendQuery.data ?? []).map((pt) => ({
+    month: pt.month.replace(/^(\d{4})-(\d{2})$/, (_, y, m) => (isVi ? `T${Number(m)}/${y.slice(2)}` : `${m}/${y.slice(2)}`)),
+    revenue: Number(pt.revenue ?? 0),
+    cogs: Number(pt.cogs ?? 0),
+    grossProfit: Number(pt.grossProfit ?? 0),
+  }))
 
   const summary = query.data
   const hasLiveData = Boolean(summary)
@@ -280,12 +336,35 @@ export function DashboardPage() {
 
   return (
     <div className="min-w-0 space-y-6 pb-8">
-      {/* Compact Header */}
+      {/* Compact Header with Live Branch Scope Pill */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3.5">
-        <h1 className="text-[22px] font-semibold tracking-tight text-ink">
-          {t.dashboardTitle}
-        </h1>
-        <Button variant="secondary" size="sm" onClick={() => query.refetch()}>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-[22px] font-semibold tracking-tight text-ink">
+            {t.dashboardTitle}
+          </h1>
+          <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-border-strong bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
+            <span className="h-1.5 w-1.5 rounded-full bg-status-success" />
+            {branchScope === 'ALL'
+              ? isVi
+                ? 'Toàn công ty'
+                : 'All Branches'
+              : branchScope === 'BR-HCM'
+                ? isVi
+                  ? 'TP. Hồ Chí Minh'
+                  : 'Ho Chi Minh'
+                : isVi
+                  ? 'Hà Nội'
+                  : 'Hanoi'}
+          </span>
+        </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            void query.refetch()
+            if (chartMode === 'trend') void trendQuery.refetch()
+          }}
+        >
           <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.7} />
           {t.refresh}
         </Button>
@@ -438,25 +517,114 @@ export function DashboardPage() {
           {isVi ? 'Phân tích tài chính & kho vận' : 'Analytics & Warehouse Network'}
         </h2>
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          {/* Revenue / COGS / Gross Profit Chart (2 cols) */}
+          {/* Revenue / COGS / Gross Profit Chart (2 cols) with MTD <-> 6M Trend Switcher */}
           <div className="overflow-hidden rounded-[6px] border border-border bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.03)] xl:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-muted px-4 py-2.5">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-secondary">
-                  {isVi ? 'Doanh thu · Giá vốn · Lợi nhuận gộp (Tháng này)' : 'Revenue · COGS · Gross Profit (MTD)'}
+                  {chartMode === 'mtd'
+                    ? isVi
+                      ? 'Doanh thu · Giá vốn · Lợi nhuận gộp (Tháng này)'
+                      : 'Revenue · COGS · Gross Profit (MTD)'
+                    : isVi
+                      ? 'Xu hướng tài chính 6 tháng gần nhất'
+                      : '6-Month Financial Trend'}
                 </span>
+                {hasLiveData && chartMode === 'mtd' && (
+                  <span className="inline-flex items-center gap-1 rounded-[3px] border border-[#bbf7d0] bg-[#f0fdf4] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[#15803d]">
+                    <TrendingUp className="h-3 w-3" strokeWidth={2} />
+                    {isVi ? 'Biên lãi gộp:' : 'Margin:'}{' '}
+                    {grossMargin.toLocaleString(isVi ? 'vi-VN' : 'en-US', { maximumFractionDigits: 1 })}%
+                  </span>
+                )}
               </div>
-              {hasLiveData && (
-                <span className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#bbf7d0] bg-[#f0fdf4] px-2 py-0.5 text-[11px] font-medium tabular-nums text-[#15803d]">
-                  <TrendingUp className="h-3 w-3" strokeWidth={2} />
-                  {isVi ? 'Biên lãi gộp:' : 'Gross margin:'}{' '}
-                  {grossMargin.toLocaleString(isVi ? 'vi-VN' : 'en-US', { maximumFractionDigits: 1 })}%
-                </span>
-              )}
+
+              <div className="inline-flex rounded-[4px] border border-border-strong bg-surface p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setChartMode('mtd')}
+                  className={cn(
+                    'rounded-[3px] px-2.5 py-1 font-medium transition-colors',
+                    chartMode === 'mtd'
+                      ? 'bg-brand text-white'
+                      : 'text-ink-secondary hover:text-ink',
+                  )}
+                >
+                  {isVi ? 'Tháng này' : 'MTD'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartMode('trend')}
+                  className={cn(
+                    'rounded-[3px] px-2.5 py-1 font-medium transition-colors',
+                    chartMode === 'trend'
+                      ? 'bg-brand text-white'
+                      : 'text-ink-secondary hover:text-ink',
+                  )}
+                >
+                  {isVi ? '6 tháng' : '6 Months'}
+                </button>
+              </div>
             </div>
 
             <div className="p-4">
-              {chartData.length > 0 ? (
+              {chartMode === 'trend' ? (
+                trendQuery.isLoading ? (
+                  <div className="h-[290px] animate-pulse rounded-[4px] bg-surface-muted/60" />
+                ) : trendData.length > 0 ? (
+                  <div className="space-y-3">
+                    <div className="h-[260px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ComposedChart data={trendData} margin={{ top: 14, right: 16, left: 4, bottom: 4 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e5e9f0" vertical={false} />
+                          <XAxis
+                            dataKey="month"
+                            tick={{ fontSize: 11.5, fill: '#475569', fontWeight: 500 }}
+                            axisLine={{ stroke: '#e2e8f0' }}
+                            tickLine={false}
+                            dy={4}
+                          />
+                          <YAxis
+                            tickFormatter={(v: number) => formatShortVnd(v, isVi)}
+                            tick={{ fontSize: 11, fill: '#64748b' }}
+                            axisLine={false}
+                            tickLine={false}
+                            width={58}
+                          />
+                          <Tooltip
+                            cursor={{ fill: 'rgba(29, 78, 137, 0.04)' }}
+                            content={<TrendTooltip isVi={isVi} />}
+                          />
+                          <Bar dataKey="revenue" fill="#1d4e89" radius={[3, 3, 0, 0]} maxBarSize={32} isAnimationActive={false} />
+                          <Bar dataKey="cogs" fill="#94a3b8" radius={[3, 3, 0, 0]} maxBarSize={32} isAnimationActive={false} />
+                          <Line
+                            type="monotone"
+                            dataKey="grossProfit"
+                            stroke="#15803d"
+                            strokeWidth={2.5}
+                            dot={{ r: 4, fill: '#15803d', strokeWidth: 2, stroke: '#ffffff' }}
+                            isAnimationActive={false}
+                          />
+                        </ComposedChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-5 border-t border-border pt-2.5 text-[11.5px] text-ink-secondary">
+                      <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-[#1d4e89]" />{isVi ? 'Doanh thu' : 'Revenue'}</span>
+                      <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-[#94a3b8]" />{isVi ? 'Giá vốn hàng bán' : 'COGS'}</span>
+                      <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 rounded-full bg-[#15803d]" />{isVi ? 'Lợi nhuận gộp' : 'Gross Profit'}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex h-[260px] flex-col items-center justify-center rounded-[4px] border border-dashed border-border-strong bg-surface-muted/40 px-4 text-center">
+                    <BarChart3 className="h-8 w-8 text-ink-muted/50" strokeWidth={1.5} />
+                    <p className="mt-2 text-[12.5px] font-medium text-ink-secondary">
+                      {isVi
+                        ? 'Biểu đồ 6 tháng tự kích hoạt ngay khi API xu hướng (/dashboard/trend) sẵn sàng'
+                        : '6-month trend activates automatically once /dashboard/trend is live'}
+                    </p>
+                  </div>
+                )
+              ) : chartData.length > 0 ? (
                 <div className="space-y-4">
                   {/* Chart with no black focus border, custom VI tooltip, compact Y-axis & direct bar labels */}
                   <div className="h-[220px] w-full [&_svg]:outline-none [&_.recharts-wrapper]:outline-none">

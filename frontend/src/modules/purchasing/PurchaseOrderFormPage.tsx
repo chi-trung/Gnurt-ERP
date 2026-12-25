@@ -17,6 +17,7 @@ import {
   PermissionGate,
   StatusIndicator,
 } from '@/components/erp'
+import { AttachmentsPanel } from '@/components/erp/AttachmentsPanel'
 import { Button } from '@/components/ui/Button'
 import { useTr } from '@/i18n/useTr'
 import { cn } from '@/lib/utils'
@@ -52,7 +53,7 @@ function emptyPoLine(defaultTaxRate: number): PurchaseOrderLineDto {
 }
 
 type ActionDialog = 'submit' | 'approve' | 'reject' | 'cancel' | null
-type DetailTab = 'linked' | 'journal' | 'audit'
+type DetailTab = 'linked' | 'journal' | 'attachments' | 'audit'
 
 export function PurchaseOrderFormPage() {
   const tr = useTr()
@@ -646,8 +647,8 @@ export function PurchaseOrderFormPage() {
 
       {/* Bottom Tabs */}
       <div className="rounded-[4px] border border-border bg-surface">
-        <div className="flex items-center gap-1 border-b border-border px-2">
-          {(['linked', 'journal', 'audit'] as DetailTab[]).map((t) => (
+        <div className="flex flex-wrap items-center gap-1 border-b border-border px-2">
+          {(['linked', 'journal', 'attachments', 'audit'] as DetailTab[]).map((t) => (
             <button
               key={t}
               type="button"
@@ -661,7 +662,9 @@ export function PurchaseOrderFormPage() {
                 ? tr('Chứng từ liên quan (Phiếu nhập / Hóa đơn)', 'Linked Documents (GRN / Bills)')
                 : t === 'journal'
                   ? tr('Bút toán kế toán', 'Journal Entries')
-                  : tr('Lịch sử thao tác', 'Audit History')}
+                  : t === 'attachments'
+                    ? tr('Tài liệu đính kèm', 'Attachments')
+                    : tr('Lịch sử thao tác', 'Audit History')}
             </button>
           ))}
         </div>
@@ -676,6 +679,16 @@ export function PurchaseOrderFormPage() {
               'Các bút toán kép cân bằng (Nợ hàng tồn kho 1200 / Có hàng về chưa hóa đơn 2020) sẽ hiển thị sau khi xác nhận phiếu nhập kho.',
               'Balanced double-entry lines (DR 1200 Inventory / CR 2020 GRNI) appear once GRNs are confirmed.',
             )}
+          {tab === 'attachments' && (
+            !isNew && id ? (
+              <AttachmentsPanel entityType="PURCHASE_ORDER" entityId={id} />
+            ) : (
+              tr(
+                'Hãy lưu nháp đơn đặt mua trước khi tải tệp đính kèm.',
+                'Save the draft purchase order before uploading attachments.',
+              )
+            )
+          )}
           {tab === 'audit' &&
             tr(
               'Lịch sử chuyển trạng thái, người duyệt và lý do từ chối/hủy sẽ hiển thị tại đây.',
