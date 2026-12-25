@@ -46,22 +46,29 @@ cp infra/.env.example infra/.env
 docker compose -f infra/docker-compose.yml up -d
 ```
 
-### 2. Run Backend (`:8080`)
+### 2. Run Backend (`:8080`) with 6-month Demo Data
 ```bash
 cd backend
-./mvnw spring-boot:run
-# Health: http://localhost:8080/actuator/health
+SPRING_PROFILES_ACTIVE=demo DB_PASSWORD=gnurt_local_dev ./mvnw spring-boot:run
+# Health:  http://localhost:8080/actuator/health
 # Swagger: http://localhost:8080/swagger-ui.html
 ```
 
-### 3. Run Frontend (`:5173`)
+### 3. Completed Modules & Reporting Features
+- **Identity & Master Data:** JWT Auth + refresh rotation, RBAC (7 roles, 47 permissions), immutable Audit Logs, Branches/Warehouses/Categories/UoM/Tax/CoA, Products (Apache POI `.xlsx` import/export + field-level `standardCost` masking), Customers & Suppliers.
+- **Inventory & Purchasing (P2P):** Deadlock-free `SELECT ... FOR UPDATE` stock reservation, Moving Average Cost (MAC), append-only `stock_ledger`, Stock Transfers & Adjustments (with approval + GL postings), PR → PO → GRN (partial receipt + over-receiving guard + GRNI `DR 1200 / CR 2020`) → Supplier Bill (`DR 2020 + DR 1310 / CR 2010`).
+- **Sales (O2C), Accounting & HRM:** QT → SO (credit limit + reservation) → DO (COGS) → Sales Invoice → Sales Return, Fiscal Periods, Double-Entry Journal Engine (`SUM(debit) == SUM(credit)`), Unified AR/AP Payments (`Idempotency-Key`), Trial Balance / P&L / AR & AP Aging, Employees, Attendance, Leave Requests & Payroll Runs (`DR 5110 / CR 2210 / CR 2220`).
+- **Documents, Exports & Attachments:** Print-ready **PDF** (`/purchasing/orders/{id}/pdf`, `/inventory/grns/{id}/pdf`, `/inventory/dos/{id}/pdf`, `/sales/orders/{id}/pdf`, `/sales/invoices/{id}/pdf`), **Excel `.xlsx`** (`/reporting/exports/sales-summary`, `inventory-valuation`, `trial-balance`), and **MinIO S3** attachments.
+- **Frontend UI (`VI | EN`):** 29 lazy-loaded operational screens (`React.lazy`), Auth Guard, collapsible accordion Sidebar with isometric brand logo & footer Sign Out, `Ctrl+K` Command Palette, `ToastHost`, `SlideOverDrawer` forms wired to real APIs, and redesigned financial bar chart.
+
+### 4. Run Frontend (`:5173`)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-### 4. Production Compose
+### 5. Production Compose
 ```bash
 docker compose -f docker-compose.prod.yml up --build -d
 ```

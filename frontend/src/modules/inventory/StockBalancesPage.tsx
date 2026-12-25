@@ -1,17 +1,20 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { RotateCcw, Search } from 'lucide-react'
+import { Download, RotateCcw, Search } from 'lucide-react'
 import { extractApiErrorMessage } from '@/api/http'
 import { inventoryApi, type StockBalanceDto } from '@/api/inventoryApi'
-import { CurrencyText, DataTable } from '@/components/erp'
+import { CurrencyText, DataTable, PermissionGate } from '@/components/erp'
 import { Button } from '@/components/ui/Button'
 import { useTr } from '@/i18n/useTr'
+import { downloadExcelExport } from '@/lib/excelDownload'
 import { useAuthStore } from '@/stores/authStore'
+import { useLocaleStore } from '@/stores/localeStore'
 import { cn } from '@/lib/utils'
 
 export function StockBalancesPage() {
   const tr = useTr()
+  const locale = useLocaleStore((s) => s.locale)
   const canReadCost = useAuthStore((s) => s.hasPermission('inventory:cost:read'))
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
@@ -123,16 +126,33 @@ export function StockBalancesPage() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <div className="border-b border-border pb-3">
-        <h1 className="text-[20px] font-semibold tracking-tight text-ink">
-          {tr('Tồn kho hiện tại', 'Stock Balances')}
-        </h1>
-        <p className="mt-0.5 text-[13px] text-ink-secondary">
-          {tr(
-            'Theo dõi tồn kho theo từng kho hàng. Tồn khả dụng = Tồn thực tế − Đang giữ chỗ.',
-            'Real-time inventory per warehouse. Available = On Hand − Reserved.',
-          )}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <div>
+          <h1 className="text-[20px] font-semibold tracking-tight text-ink">
+            {tr('Tồn kho hiện tại', 'Stock Balances')}
+          </h1>
+          <p className="mt-0.5 text-[13px] text-ink-secondary">
+            {tr(
+              'Theo dõi tồn kho theo từng kho hàng. Tồn khả dụng = Tồn thực tế − Đang giữ chỗ.',
+              'Real-time inventory per warehouse. Available = On Hand − Reserved.',
+            )}
+          </p>
+        </div>
+        <PermissionGate permission="reporting:export:execute">
+          <Button
+            variant="secondary"
+            onClick={() =>
+              void downloadExcelExport(
+                '/reporting/exports/inventory-valuation',
+                'inventory-valuation.xlsx',
+                locale === 'vi',
+              )
+            }
+          >
+            <Download className="h-3.5 w-3.5" strokeWidth={1.7} />
+            {tr('Xuất Excel', 'Export Excel')}
+          </Button>
+        </PermissionGate>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 rounded-[4px] border border-border bg-surface p-2.5">
