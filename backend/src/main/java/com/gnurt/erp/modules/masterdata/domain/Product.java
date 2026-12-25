@@ -44,6 +44,12 @@ public class Product extends AuditableEntity {
     @Column(name = "min_stock_level", nullable = false, precision = 19, scale = 4)
     private BigDecimal minStockLevel = BigDecimal.ZERO;
 
+    @Column(name = "max_stock_level", precision = 19, scale = 4)
+    private BigDecimal maxStockLevel;
+
+    @Column(name = "preferred_supplier_id")
+    private UUID preferredSupplierId;
+
     @Column(name = "image_url", length = 512)
     private String imageUrl;
 

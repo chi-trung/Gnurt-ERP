@@ -73,6 +73,13 @@ public class MasterDataFacadeService implements MasterDataFacade {
                 .collect(Collectors.toMap(CustomerInfo::id, Function.identity(), (a, b) -> a, LinkedHashMap::new));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<String> findCustomerPriceTier(UUID customerId) {
+        return customerRepository.findById(customerId)
+                .map(customer -> customer.getPriceTier() == null ? "RETAIL" : customer.getPriceTier());
+    }
+
     private CustomerInfo toCustomerInfo(com.gnurt.erp.modules.masterdata.domain.Customer customer) {
         return new CustomerInfo(customer.getId(), customer.getCode(), customer.getName(),
                 customer.getCreditLimit(), customer.getPaymentTermsDays(), customer.isActive());
